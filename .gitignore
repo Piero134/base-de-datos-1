@@ -1,3 +1,6 @@
 .claude/
 .DS_Store
 Thumbs.db
+/Documentacion/
+mvp.md
+*.pdf
