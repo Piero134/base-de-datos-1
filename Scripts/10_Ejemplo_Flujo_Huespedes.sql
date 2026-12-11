@@ -14,18 +14,25 @@
 --               No reutiliza los IDs de 08_Carga_Datos.sql — usa
 --               AUTO_INCREMENT en todo, así que puede ejecutarse
 --               de forma aislada y repetible sobre la base ya
---               cargada.
+--               cargada. La transacción se revierte al terminar:
+--               muestra cada etapa sin dejar documentos duplicados
+--               ni habitaciones ocupadas entre ejecuciones. Los
+--               AUTO_INCREMENT consumidos pueden dejar saltos.
 --  Ejecutar: OPCIONAL, después de 09_Consultas_MVP.sql — no forma
 --            parte del pipeline obligatorio (01→09).
 -- =============================================================
 
 USE hotel_db;
 
+START TRANSACTION;
+SET @auditoria_empleado_anterior = @auditoria_id_empleado;
+SET @auditoria_id_empleado = 3; -- agoitia, Recepción Lima
+
 -- -------------------------------------------------------------
 -- Paso 0: cliente corporativo que reserva (empresa nueva, para no
--- chocar con la Corporación ABC ya cargada en 08_Carga_Datos.sql).
+-- reutilizar ninguna empresa de 08). Identidad y contactos ficticios.
 -- -------------------------------------------------------------
-INSERT INTO persona (tipo, telefono, email) VALUES ('JURIDICA', '01-4009000', 'reservas@construnorte.pe');
+INSERT INTO persona (tipo, telefono, email) VALUES ('JURIDICA', '01-4009000', 'construnorte@example.com');
 SET @id_persona_empresa = LAST_INSERT_ID();
 
 INSERT INTO persona_juridica (id_persona, ruc, razon_social, representante_legal, giro_negocio)
@@ -42,11 +49,12 @@ SET @id_cliente_empresa = LAST_INSERT_ID();
 -- sí no tiene nada de nuevo, lo nuevo empieza en el paso siguiente.
 -- -------------------------------------------------------------
 SET @id_reserva = NULL;
-CALL sp_registrar_reserva(@id_cliente_empresa, 1, NULL, NULL, 'DIRECTO',
-                           '2026-08-10', '2026-08-13', '2026-08-08',
+CALL sp_registrar_reserva(@id_cliente_empresa, 1, 3, NULL, 'DIRECTO',
+                           CURDATE(), DATE_ADD(CURDATE(), INTERVAL 3 DAY), CURDATE(),
                            'Reserva corporativa — ejemplo de cupos sin identificar', @id_reserva);
 
--- p_id_plan = NULL → se autodetecta "Tarifa Regular 2026" por fecha.
+-- p_id_plan = NULL → se autodetecta el plan público vigente por fecha.
+-- El plan de continuidad de 08 permite ejecutar también fuera de 2026.
 CALL sp_agregar_detalle_reserva(@id_reserva, 1, NULL, 3);
 SET @id_detalle_reserva = LAST_INSERT_ID();
 
@@ -73,12 +81,12 @@ SELECT * FROM vw_reservas_corporativas WHERE id_reserva = @id_reserva;
 -- persona_natural.id_persona directo, no hay tabla huesped
 -- intermedia).
 -- -------------------------------------------------------------
-INSERT INTO persona (tipo, telefono, email) VALUES ('NATURAL', '955001122', 'jhilario@construnorte.pe');
+INSERT INTO persona (tipo, telefono, email) VALUES ('NATURAL', '955001122', 'jorge.hilario.demo@example.com');
 SET @id_persona_1 = LAST_INSERT_ID();
 INSERT INTO persona_natural (id_persona, id_tipo_documento, numero_documento, nombres, apellidos, fecha_nacimiento, genero, nacionalidad)
 VALUES (@id_persona_1, 1, '70011223', 'Jorge', 'Hilario Campos', '1989-04-12', 'M', 'Peruana');
 
-INSERT INTO persona (tipo, telefono, email) VALUES ('NATURAL', '955003344', 'mvargas@construnorte.pe');
+INSERT INTO persona (tipo, telefono, email) VALUES ('NATURAL', '955003344', 'milagros.vargas.demo@example.com');
 SET @id_persona_2 = LAST_INSERT_ID();
 INSERT INTO persona_natural (id_persona, id_tipo_documento, numero_documento, nombres, apellidos, fecha_nacimiento, genero, nacionalidad)
 VALUES (@id_persona_2, 1, '70022334', 'Milagros', 'Vargas Solano', '1993-08-30', 'F', 'Peruana');
@@ -103,7 +111,7 @@ SELECT * FROM vw_reservas_corporativas WHERE id_reserva = @id_reserva;
 -- mismo UPDATE que la resolución del paso 2, solo que ahora sobre un
 -- cupo que ya tenía un huésped asignado.
 -- -------------------------------------------------------------
-INSERT INTO persona (tipo, telefono, email) VALUES ('NATURAL', '955005566', 'rquiroz@construnorte.pe');
+INSERT INTO persona (tipo, telefono, email) VALUES ('NATURAL', '955005566', 'renzo.quiroz.demo@example.com');
 SET @id_persona_3 = LAST_INSERT_ID();
 INSERT INTO persona_natural (id_persona, id_tipo_documento, numero_documento, nombres, apellidos, fecha_nacimiento, genero, nacionalidad)
 VALUES (@id_persona_3, 1, '70033445', 'Renzo', 'Quiroz Bellido', '1991-11-02', 'M', 'Peruana');
@@ -122,6 +130,11 @@ SELECT * FROM vw_reservas_corporativas WHERE id_reserva = @id_reserva;
 -- ocupación real sin identidad completa") no depende de este script:
 -- ya la aplica el procedimiento, sin cambios.
 -- -------------------------------------------------------------
+-- Caja confirma primero el pago del hospedaje, como en la aplicación.
+SET @auditoria_id_empleado = 4; -- lbardales, Caja Lima
+CALL sp_confirmar_pago(@id_reserva);
+SET @auditoria_id_empleado = 3;
+
 -- La disponibilidad real se determina por ocupación (¿hay un alojamiento
 -- ACTIVO en esa habitación ahora?), no por el campo cacheado
 -- habitacion.estado — mismo criterio que usa la app (ver
@@ -130,11 +143,12 @@ SET @id_habitacion_checkin = (
     SELECT h.id_habitacion FROM habitacion h
     WHERE h.id_hotel = 1 AND h.id_tipo_habitacion = 1
       AND NOT EXISTS (SELECT 1 FROM alojamiento a WHERE a.id_habitacion = h.id_habitacion AND a.estado = 'ACTIVO')
+    ORDER BY h.id_habitacion
     LIMIT 1
 );
 SET @id_alojamiento = NULL;
 CALL sp_realizar_checkin_con_huesped(@id_reserva, @id_detalle_reserva, @id_habitacion_checkin,
-                                      1, @id_persona_3, @id_dhr_titular, @id_alojamiento);
+                                      3, @id_persona_3, @id_dhr_titular, @id_alojamiento);
 
 -- Renzo Quiroz aparece con identidad completa; el check-in nunca
 -- pudo haberse hecho con un cupo sin resolver.
@@ -149,3 +163,8 @@ SELECT * FROM vw_preasignacion_vs_checkin WHERE id_reserva = @id_reserva;
 -- -------------------------------------------------------------
 -- INSERT INTO detalle_huesped_reserva (id_detalle_reserva, id_huesped, es_titular)
 -- VALUES (@id_detalle_reserva, NULL, 0);
+
+-- Devuelve la base al estado previo al ejemplo, incluida la auditoría
+-- generada dentro de esta transacción. Se conservan los datos de 08.
+ROLLBACK;
+SET @auditoria_id_empleado = @auditoria_empleado_anterior;
