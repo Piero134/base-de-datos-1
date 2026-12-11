@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "partials/page_header.html" import page_header %}
 {% from "partials/stepper.html" import stepper %}
+{% from "partials/empty_state.html" import empty_state %}
+{% from "partials/icon.html" import icon %}
 {% block title %}Detalle reserva #{{ reserva.id_reserva }}{% endblock %}
 {% block section_title %}Reservas{% endblock %}
 {% block content %}
@@ -12,18 +14,22 @@
 {% set paso_actual = none if es_terminal else 'reserva' if not lineas else 'huespedes' if reserva.pagado else 'pago' %}
 {{ stepper(paso_actual, pasos_reserva(reserva) if lineas or es_terminal else []) }}
 
-<div class="card card--readonly">
-  <dl class="kv-list">
-    <dt>Reservante</dt><dd>{{ reserva.nombre_reservante }} ({{ reserva.tipo_persona|label('tipo_persona') }})</dd>
-    <dt>Estado</dt><dd><span class="badge {{ reserva.estado|badge_class('reserva') }}">{{ reserva.estado|label('estado_reserva') }}</span></dd>
-    <dt>Pagado</dt><dd><span class="badge {{ 'badge-good' if reserva.pagado else 'badge-warning' }}">{{ 'Sí' if reserva.pagado else 'No' }}</span></dd>
-    <dt>Check-in</dt><dd>{{ reserva.fecha_checkin }}</dd>
-    <dt>Check-out</dt><dd>{{ reserva.fecha_checkout }} ({{ reserva.noches }} noches)</dd>
-    <dt>Monto total</dt><dd class="highlight">S/ {{ reserva.monto_total }}</dd>
-  </dl>
+<div class="kpi-grid" aria-label="Resumen de la reserva">
+  <div class="kpi-card"><span class="kpi-icon">{{ icon('users') }}</span><span class="kpi-label">Cliente</span><strong>{{ reserva.nombre_reservante }}</strong><p class="kpi-hint">{{ reserva.tipo_persona|label('tipo_persona') }}</p></div>
+  <div class="kpi-card"><span class="kpi-icon">{{ icon('calendar') }}</span><span class="kpi-label">Fechas de la reserva</span><strong>{{ reserva.fecha_checkin }} → {{ reserva.fecha_checkout }}</strong><p class="kpi-hint">{{ reserva.noches }} noche{{ 's' if reserva.noches != 1 }}</p></div>
+  <div class="kpi-card"><span class="kpi-icon">{{ icon('wallet') }}</span><span class="kpi-label">Monto total</span><strong class="kpi-value">S/ {{ reserva.monto_total }}</strong><p class="kpi-hint">{{ 'Pago confirmado' if reserva.pagado else 'Pago pendiente' }}</p></div>
+  <div class="kpi-card"><span class="kpi-icon">{{ icon('clipboard') }}</span><span class="kpi-label">Estado actual</span><div><span class="badge {{ reserva.estado|badge_class('reserva') }}">{{ reserva.estado|label('estado_reserva') }}</span></div><p class="kpi-hint">{{ 'Reserva cerrada' if es_terminal else 'Reserva en curso' }}</p></div>
+</div>
+<div class="card">
+  <h2>Estados de la reserva</h2>
+  <div class="toolbar" aria-label="Estado actual de la reserva">
+    {% for estado in ['PENDIENTE', 'CONFIRMADA', 'FINALIZADA', 'CANCELADA', 'NO_SHOW'] %}
+    <span class="badge {{ estado|badge_class('reserva') if reserva.estado == estado else 'badge-neutral' }}">{% if reserva.estado == estado %}{{ icon('check') }}{% endif %}{{ estado|label('estado_reserva') }}{% if reserva.estado == estado %}<span class="sr-only">: estado actual</span>{% endif %}</span>
+    {% endfor %}
+  </div>
 </div>
 
-<h2>Líneas de la reserva</h2>
+<h2>Habitaciones de la reserva</h2>
 {% if lineas %}
 <div class="table-scroll">
 <table class="table">
@@ -41,11 +47,11 @@
       {% if l.tiene_checkin %}
       <span class="optional">Con check-in</span>
       {% else %}
-      <button type="button" class="btn-secondary" data-open-modal="dlgEditarLinea{{ l.id_detalle_reserva }}">Editar</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-open-modal="dlgEditarLinea{{ l.id_detalle_reserva }}">Editar</button>
       <form class="inline-form" method="post" action="{{ url_for('reservas.eliminar_detalle', id_reserva=reserva.id_reserva, id_detalle_reserva=l.id_detalle_reserva) }}"
             data-confirm-title="Quitar habitación de la reserva" data-confirm-ok="Quitar línea" data-confirm-variant="danger"
             data-confirm="¿Quitar esta línea ({{ l.tipo_habitacion }} × {{ l.cantidad_habitaciones }})?{% if l.cupos_asignados %} Tiene {{ l.cupos_asignados }} huésped{{ 'es' if l.cupos_asignados != 1 }} pre-asignado{{ 's' if l.cupos_asignados != 1 }} que se quitará{{ 'n' if l.cupos_asignados != 1 }} también.{% endif %}">
-        <button type="submit" class="btn-secondary">Quitar</button>
+        <button type="submit" class="btn btn-danger btn-sm">Quitar</button>
       </form>
       {% endif %}
     </td>
@@ -87,8 +93,8 @@
 
     {# invoca sp_editar_detalle_reserva #}
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
-      <button type="submit">Guardar cambios</button>
+      <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
     </div>
   </form>
 </dialog>
@@ -99,9 +105,9 @@
 
 {% if session.get('rol') in ('RECEPCION', 'ADMINISTRADOR') and not es_terminal %}
   {% if reserva.pagado %}
-  <p class="empty-state">Esta reserva ya está pagada; no se pueden agregar más líneas.</p>
+  <p class="help-text">El pago está confirmado y las habitaciones de esta reserva ya están cerradas a cambios.</p>
   {% else %}
-  <button type="button" class="btn-secondary btn-abrir-modal" data-open-modal="dlgAgregarLinea">+ Agregar línea</button>
+  <button type="button" class="btn btn-secondary btn-abrir-modal" data-open-modal="dlgAgregarLinea">{{ icon('plus') }}Agregar habitaciones</button>
 
   <dialog id="dlgAgregarLinea" class="form-dialog" {% if seleccion %}data-autoopen{% endif %}>
     <h2>Agregar línea</h2>
@@ -126,8 +132,8 @@
 
       {# invoca sp_agregar_detalle_reserva #}
       <div class="dialog-actions">
-        <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
-        <button type="submit">Agregar línea</button>
+        <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+        <button type="submit" class="btn btn-primary">Agregar habitaciones</button>
       </div>
     </form>
   </dialog>
@@ -137,19 +143,19 @@
 <div class="actions-footer">
   <div>
     {% if es_terminal %}
-    <p class="empty-state">Esta reserva está {{ reserva.estado|label('estado_reserva')|lower }}; ya no admite cambios, pagos, asignación de huéspedes ni check-in.</p>
+    <p class="help-text">Esta reserva está {{ reserva.estado|label('estado_reserva')|lower }}; ya no admite cambios, pagos, asignación de huéspedes ni check-in.</p>
     {% elif lineas %}
       {% if not reserva.pagado %}
         {% if session.get('rol') in ('CAJA', 'ADMINISTRADOR') %}
-        <a href="{{ url_for('reservas.pago', id_reserva=reserva.id_reserva) }}" class="btn-primary-link">Continuar a confirmación de pago →</a>
+        <a href="{{ url_for('reservas.pago', id_reserva=reserva.id_reserva) }}" class="btn btn-primary">Confirmar pago{{ icon('arrow-right') }}</a>
         {% else %}
-        <p class="empty-state">Reserva pendiente de pago.</p>
+        <p class="help-text">Reserva pendiente de confirmación de pago por caja.</p>
         {% endif %}
       {% elif session.get('rol') in ('RECEPCION', 'ADMINISTRADOR') %}
-      <a href="{{ url_for('reservas.preasignar', id_reserva=reserva.id_reserva) }}" class="btn-primary-link">Asignar huéspedes →</a>
+      <a href="{{ url_for('reservas.preasignar', id_reserva=reserva.id_reserva) }}" class="btn btn-primary">Asignar huéspedes{{ icon('arrow-right') }}</a>
       {% endif %}
     {% else %}
-    <p class="empty-state">Todavía no agregaste ninguna línea a esta reserva. Usa "+ Agregar línea" arriba para agregar la primera antes de poder continuar a pago.</p>
+    {{ empty_state('Agrega las primeras habitaciones', 'Elige el tipo, plan y cantidad de habitaciones antes de continuar al pago.', 'bed') }}
     {% endif %}
   </div>
   {% if not es_terminal and session.get('rol') in ('RECEPCION', 'ADMINISTRADOR') %}
@@ -157,12 +163,12 @@
     <form method="post" action="{{ url_for('reservas.cancelar_reserva', id_reserva=reserva.id_reserva) }}"
           data-confirm-title="Cancelar reserva" data-confirm-ok="Cancelar reserva" data-confirm-variant="danger"
           data-confirm="¿Cancelar la reserva #{{ reserva.id_reserva }}? Esta acción no se puede deshacer.">
-      <button type="submit" class="btn-secondary">Cancelar reserva</button>
+      <button type="submit" class="btn btn-danger"><span class="chip">CU-11</span>Cancelar reserva</button>
     </form>
     <form method="post" action="{{ url_for('reservas.marcar_no_show', id_reserva=reserva.id_reserva) }}"
           data-confirm-title="Registrar no-show" data-confirm-ok="Registrar no-show" data-confirm-variant="danger"
           data-confirm="¿Marcar la reserva #{{ reserva.id_reserva }} como no-show? Solo aplica si el cliente no se presentó tras su fecha de check-in.">
-      <button type="submit" class="btn-secondary">Marcar como no-show</button>
+      <button type="submit" class="btn btn-danger"><span class="chip">CU-12</span>Registrar no-show</button>
     </form>
   </div>
   {% endif %}
