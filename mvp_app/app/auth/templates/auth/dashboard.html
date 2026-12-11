@@ -1,131 +1,151 @@
 {% extends "base.html" %}
-{% block title %}Inicio · Hotel MVP{% endblock %}
-{% set rol_labels = {'RECEPCION': 'Recepción', 'CAJA': 'Caja', 'GERENCIA': 'Gerencia', 'ADMINISTRADOR': 'Administración'} %}
+{% from "partials/icon.html" import icon %}
+{% from "partials/page_header.html" import page_header %}
+{% from "partials/empty_state.html" import empty_state %}
+{% block title %}Inicio{% endblock %}
+{% block section_title %}Panel de inicio{% endblock %}
+
+{% macro kpi(simbolo, valor, titulo, ayuda=None, atencion=False) %}
+<article class="kpi{{ ' kpi-card--attention' if atencion }}">
+  <span class="kpi-icon">{{ icon(simbolo) }}</span>
+  <div class="kpi-value">{{ valor }}</div>
+  <div class="kpi-label">{{ titulo }}</div>
+  {% if ayuda %}<p class="kpi-hint">{{ ayuda }}</p>{% endif %}
+</article>
+{% endmacro %}
+{% macro acceso(endpoint, simbolo, titulo, cu, descripcion, pagado=None) %}
+<a class="quick-card" href="{{ url_for(endpoint, pagado=pagado) if pagado is not none else url_for(endpoint) }}">
+  <span class="quick-icon">{{ icon(simbolo) }}</span>
+  <span class="quick-copy"><strong>{{ titulo }}</strong><small>{{ descripcion }}</small><span class="quick-cu">{{ cu }}</span></span>
+  {{ icon('arrow-right') }}
+</a>
+{% endmacro %}
+
 {% block content %}
-<div class="page-header">
-  <h1>Hola, {{ session.get('nombre_empleado') }}</h1>
-  <div class="subtitle">{{ rol_labels.get(rol, rol) }} · {{ session.get('nombre_hotel') or 'Administración general' }}</div>
-</div>
+{{ page_header('Hola, ' ~ (session.get('nombre_empleado') or 'equipo'), actor_rol(rol) ~ ' · ' ~ (session.get('nombre_hotel') or 'Toda la cadena')) }}
 
 {% if rol == 'RECEPCION' %}
 <div class="kpi-grid">
-  <div class="kpi-card{{ ' kpi-card--attention' if kpis.reservas_pendientes_pago }}">
-    <div class="kpi-value">{{ kpis.reservas_pendientes_pago }}</div>
-    <div class="kpi-label">Reservas pendientes de pago</div>
-    {% if not kpis.reservas_pendientes_pago %}<div class="kpi-hint">Al día</div>{% endif %}
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-value">{{ kpis.alojamientos_activos }}</div>
-    <div class="kpi-label">Alojamientos activos</div>
-  </div>
-  <div class="kpi-card{{ ' kpi-card--attention' if kpis.checkouts_pendientes }}">
-    <div class="kpi-value">{{ kpis.checkouts_pendientes }}</div>
-    <div class="kpi-label">Check-outs pendientes</div>
-    {% if not kpis.checkouts_pendientes %}<div class="kpi-hint">Al día</div>{% endif %}
-  </div>
+  {{ kpi('credit-card', kpis.reservas_pendientes_pago, 'Reservas pendientes de pago', 'Al día' if not kpis.reservas_pendientes_pago else 'Coordina la confirmación con Caja', kpis.reservas_pendientes_pago) }}
+  {{ kpi('bed', kpis.alojamientos_activos, 'Alojamientos activos', 'Estadías en curso en tu sede') }}
+  {{ kpi('door', kpis.checkouts_pendientes, 'Check-outs pendientes', 'Al día' if not kpis.checkouts_pendientes else 'Revisa las salidas de la sede', kpis.checkouts_pendientes) }}
 </div>
 <h2>Accesos rápidos</h2>
 <div class="quick-links">
-  <a href="{{ url_for('disponibilidad.buscar') }}">Consultar disponibilidad</a>
-  <a href="{{ url_for('reservas.nuevo') }}">Nueva reserva</a>
-  <a href="{{ url_for('estadia.checkin_listado') }}">Realizar check-in</a>
-  <a href="{{ url_for('estadia.activos') }}">Alojamientos activos</a>
+  {{ acceso('disponibilidad.buscar', 'search', 'Consultar disponibilidad', 'CU-02 · Registrar reserva', 'Encuentra habitaciones para las fechas del cliente') }}
+  {{ acceso('reservas.nuevo', 'calendar', 'Nueva reserva', 'CU-02 · Registrar reserva', 'Registra al cliente y prepara su reserva') }}
+  {{ acceso('estadia.checkin_listado', 'key', 'Realizar check-in', 'CU-05 · Realizar check-in', 'Recibe a los huéspedes con reserva confirmada') }}
+  {{ acceso('estadia.activos', 'bed', 'Alojamientos activos', 'CU-06/07 · Estadía y check-out', 'Gestiona consumos, daños y salidas') }}
 </div>
 
 {% elif rol == 'CAJA' %}
 <div class="kpi-grid">
-  <div class="kpi-card{{ ' kpi-card--attention' if kpis.cuentas_pendientes }}">
-    <div class="kpi-value">{{ kpis.cuentas_pendientes }}</div>
-    <div class="kpi-label">Cuentas por cobrar pendientes</div>
-    {% if not kpis.cuentas_pendientes %}<div class="kpi-hint">Al día</div>{% endif %}
-  </div>
-  <div class="kpi-card{{ ' kpi-card--attention' if kpis.monto_pendiente }}">
-    <div class="kpi-value">S/ {{ "%.2f"|format(kpis.monto_pendiente) }}</div>
-    <div class="kpi-label">Monto total pendiente de cobro</div>
-  </div>
+  {{ kpi('receipt', kpis.cuentas_pendientes, 'Cuentas por cobrar pendientes', 'Al día' if not kpis.cuentas_pendientes else 'Revisa las cuentas con saldo', kpis.cuentas_pendientes) }}
+  {{ kpi('wallet', 'S/ %.2f'|format(kpis.monto_pendiente), 'Monto total pendiente de cobro', 'Saldo por recuperar en tu sede', kpis.monto_pendiente) }}
 </div>
 <h2>Accesos rápidos</h2>
 <div class="quick-links">
-  <a href="{{ url_for('caja.generar_cuenta_form') }}">Generar cuenta por cobrar</a>
-  <a href="{{ url_for('caja.cuentas') }}">Ver todas las cuentas</a>
+  {{ acceso('reservas.listado', 'credit-card', 'Confirmar pago de reserva', 'CU-03 · Confirmar pago de reserva', 'Consulta las reservas pendientes de pago', 0) }}
+  {{ acceso('caja.generar_cuenta_form', 'receipt', 'Generar cuenta por cobrar', 'CU-07 · Check-out y cuenta por cobrar', 'Prepara el cobro al cierre de la estadía') }}
+  {{ acceso('caja.cuentas', 'wallet', 'Ver todas las cuentas', 'CU-13 · Registrar pago de cuenta', 'Consulta saldos y registra los pagos recibidos') }}
 </div>
 
 {% elif rol == 'GERENCIA' %}
 <div class="kpi-grid">
-  <div class="kpi-card">
-    <div class="kpi-value">{{ kpis.habitaciones_ocupadas }}/{{ kpis.habitaciones_total }}</div>
-    <div class="kpi-label">Habitaciones ocupadas ({{ kpis.ocupacion_pct }}%)</div>
-    <div class="progress-bar"><div class="progress-bar-fill" style="width: {{ kpis.ocupacion_pct }}%"></div></div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-value">{{ kpis.habitaciones_disponibles }}</div>
-    <div class="kpi-label">Habitaciones disponibles</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-value">S/ {{ "%.2f"|format(kpis.ingreso_total) }}</div>
-    <div class="kpi-label">Ingreso total (hospedaje + servicios)</div>
-  </div>
-  <div class="kpi-card">
+  {{ kpi('bed', kpis.habitaciones_ocupadas|string ~ '/' ~ kpis.habitaciones_total|string, 'Habitaciones ocupadas', kpis.ocupacion_pct|string ~ '% de ocupación') }}
+  {{ kpi('door', kpis.habitaciones_disponibles, 'Habitaciones disponibles', 'Capacidad disponible en tu sede') }}
+  {{ kpi('wallet', 'S/ %.2f'|format(kpis.ingreso_total), 'Ingreso total', 'Hospedaje y servicios') }}
+  <article class="kpi">
+    <span class="kpi-icon">{{ icon('trending-up') }}</span>
     {% if kpis.mes_actual %}
-    <div class="kpi-value">S/ {{ "%.2f"|format(kpis.mes_actual.ingreso_mes) }}</div>
-    <div class="kpi-label">Ingreso de {{ kpis.mes_actual.mes }} (hospedaje)</div>
+    <div class="kpi-value">S/ {{ '%.2f'|format(kpis.mes_actual.ingreso_mes) }}</div>
+    <div class="kpi-label">Ingreso de {{ kpis.mes_actual.mes }}</div>
+    <p class="kpi-hint">Hospedaje</p>
     {% if kpis.mes_actual.variacion_pct is none %}
-    <div class="kpi-delta flat">Sin mes anterior para comparar</div>
+    <p class="kpi-delta flat">Sin mes anterior para comparar</p>
     {% elif kpis.mes_actual.variacion_pct > 0 %}
-    <div class="kpi-delta up">▲ {{ kpis.mes_actual.variacion_pct }}% vs. mes anterior</div>
+    <p class="kpi-delta up">↑ {{ kpis.mes_actual.variacion_pct }}% respecto al mes anterior</p>
     {% elif kpis.mes_actual.variacion_pct < 0 %}
-    <div class="kpi-delta down">▼ {{ kpis.mes_actual.variacion_pct }}% vs. mes anterior</div>
+    <p class="kpi-delta down">↓ {{ kpis.mes_actual.variacion_pct|abs }}% respecto al mes anterior</p>
     {% else %}
-    <div class="kpi-delta flat">Igual que el mes anterior</div>
+    <p class="kpi-delta flat">Igual que el mes anterior</p>
     {% endif %}
     {% else %}
-    <div class="kpi-value">—</div>
-    <div class="kpi-label">Sin reservas confirmadas este año</div>
+    <div class="kpi-value">—</div><div class="kpi-label">Ingreso mensual</div><p class="kpi-hint">Aún no hay ingresos mensuales para mostrar</p>
     {% endif %}
-  </div>
+  </article>
 </div>
-
-{% if kpis.top_clientes %}
-<div class="card">
-  <h2>Top 3 clientes (toda la cadena)</h2>
-  <ol class="mini-list">
-    {% for c in kpis.top_clientes %}
-    <li><span><span class="mini-list-rank">#{{ c.ranking }}</span> {{ c.nombre_reservante }}</span><span class="money">S/ {{ "%.2f"|format(c.monto_total_gastado) }}</span></li>
-    {% endfor %}
-  </ol>
+<div class="dashboard-columns">
+  <section class="card">
+    <div class="card-header"><h2>Ocupación de la sede</h2>{{ icon('chart-bar') }}</div>
+    <div class="card-body">
+      {% if kpis.habitaciones_total %}
+      <p><strong>{{ kpis.ocupacion_pct }}%</strong> de las habitaciones están ocupadas</p>
+      <div class="progress" role="progressbar" aria-label="Ocupación de la sede" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ kpis.ocupacion_pct }}"><div class="progress-fill" style="width: {{ kpis.ocupacion_pct }}%"></div></div>
+      <p class="help-text">{{ kpis.habitaciones_ocupadas }} ocupadas · {{ kpis.habitaciones_disponibles }} disponibles · {{ kpis.habitaciones_total }} en total</p>
+      {% else %}
+      {{ empty_state('Sin habitaciones registradas', 'Los indicadores de ocupación aparecerán cuando la sede tenga habitaciones.', 'building') }}
+      {% endif %}
+    </div>
+  </section>
+  <section class="card">
+    <div class="card-header"><h2>Clientes destacados</h2><span class="chip">Toda la cadena</span></div>
+    <div class="card-body">
+      {% if kpis.top_clientes %}
+      {% set mayor_monto = kpis.top_clientes|map(attribute='monto_total_gastado')|max %}
+      <ol class="mini-list">
+        {% for c in kpis.top_clientes %}
+        <li><div><span class="mini-list-rank">#{{ c.ranking }}</span> <strong>{{ c.nombre_reservante }}</strong></div><span class="money">S/ {{ '%.2f'|format(c.monto_total_gastado) }}</span>
+          <div class="progress" role="img" aria-label="Gasto de {{ c.nombre_reservante }}: S/ {{ '%.2f'|format(c.monto_total_gastado) }}"><div class="progress-fill" style="width: {{ ((c.monto_total_gastado / mayor_monto) * 100)|round(1) if mayor_monto else 0 }}%"></div></div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}
+      {{ empty_state('Aún no hay clientes destacados', 'El ranking se mostrará cuando existan gastos registrados.', 'users') }}
+      {% endif %}
+    </div>
+  </section>
 </div>
-{% endif %}
-
 <h2>Accesos rápidos</h2>
 <div class="quick-links">
-  <a href="{{ url_for('reportes.ocupacion') }}">Ocupación por hotel</a>
-  <a href="{{ url_for('reportes.ocupacion_mensual') }}">Ocupación mensual</a>
-  <a href="{{ url_for('reportes.ingresos') }}">Ingresos por hotel</a>
-  <a href="{{ url_for('reportes.ingresos_mensuales') }}">Ingresos mensuales</a>
-  <a href="{{ url_for('reportes.ranking') }}">Ranking de clientes</a>
+  {{ acceso('reportes.ocupacion', 'building', 'Ocupación por sede', 'CU-08 · Consultar reportes', 'Compara el uso de las habitaciones') }}
+  {{ acceso('reportes.ocupacion_mensual', 'calendar', 'Ocupación mensual', 'CU-08 · Consultar reportes', 'Consulta la evolución de la ocupación') }}
+  {{ acceso('reportes.ingresos', 'wallet', 'Ingresos por sede', 'CU-08 · Consultar reportes', 'Revisa los ingresos de hospedaje y servicios') }}
+  {{ acceso('reportes.ingresos_mensuales', 'trending-up', 'Ingresos mensuales', 'CU-08 · Consultar reportes', 'Analiza la variación entre meses') }}
+  {{ acceso('reportes.ranking', 'users', 'Ranking de clientes', 'CU-08 · Consultar reportes', 'Identifica a los clientes de mayor consumo') }}
 </div>
 
 {% elif rol == 'ADMINISTRADOR' %}
 <div class="kpi-grid">
-  <div class="kpi-card">
-    <div class="kpi-value">{{ kpis.hoteles_activos }}</div>
-    <div class="kpi-label">Hoteles activos</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-value">{{ kpis.habitaciones_registradas }}</div>
-    <div class="kpi-label">Habitaciones registradas</div>
-  </div>
-  <div class="kpi-card">
-    <div class="kpi-value">{{ kpis.empleados_activos }}</div>
-    <div class="kpi-label">Empleados activos</div>
-  </div>
+  {{ kpi('building', kpis.hoteles_activos, 'Sedes activas', 'Total de toda la cadena') }}
+  {{ kpi('bed', kpis.habitaciones_registradas, 'Habitaciones registradas', 'En el alcance de tu administración') }}
+  {{ kpi('users', kpis.empleados_activos, 'Empleados activos', 'En el alcance de tu administración') }}
 </div>
 <h2>Accesos rápidos</h2>
 <div class="quick-links">
-  <a href="{{ url_for('administracion.hoteles') }}">Hoteles</a>
-  <a href="{{ url_for('administracion.habitaciones') }}">Habitaciones</a>
-  <a href="{{ url_for('administracion.servicios') }}">Servicios</a>
-  <a href="{{ url_for('administracion.empleados') }}">Empleados</a>
+  {{ acceso('administracion.hoteles', 'building', 'Sedes', 'CU-14 · Administrar catálogos', 'Consulta y administra los hoteles de la cadena') }}
+  {{ acceso('administracion.habitaciones', 'bed', 'Habitaciones', 'CU-14 · Administrar catálogos', 'Mantén actualizada la oferta de cada sede') }}
+  {{ acceso('administracion.servicios', 'clipboard', 'Servicios', 'CU-14 · Administrar catálogos', 'Gestiona el catálogo de servicios') }}
+  {{ acceso('administracion.empleados', 'users', 'Empleados', 'CU-14 · Administrar catálogos', 'Administra el equipo de la cadena') }}
 </div>
 {% endif %}
+
+<section class="card">
+  <div class="card-header"><h2>Flujo del negocio</h2><span class="chip">{{ actor_rol(rol) }}</span></div>
+  <div class="card-body">
+    <p class="subtitle">{% if rol == 'GERENCIA' %}Supervisa los resultados de todo el recorrido del huésped.{% elif rol == 'ADMINISTRADOR' %}Administra los catálogos y participa en las operaciones habilitadas para tu alcance.{% else %}Los pasos destacados corresponden a tu participación en la operación.{% endif %}</p>
+    <ol class="business-flow">
+      {% for codigo, titulo, simbolo, roles in [
+        ('CU-02', 'Reserva', 'calendar', ['RECEPCION', 'ADMINISTRADOR']),
+        ('CU-03', 'Pago', 'credit-card', ['CAJA', 'ADMINISTRADOR']),
+        ('CU-04', 'Huéspedes', 'users', ['RECEPCION', 'ADMINISTRADOR']),
+        ('CU-05', 'Check-in', 'key', ['RECEPCION', 'ADMINISTRADOR']),
+        ('CU-06/07', 'Estadía y check-out', 'bed', ['RECEPCION', 'ADMINISTRADOR']),
+        ('CU-13', 'Cobro de cuenta', 'wallet', ['CAJA', 'ADMINISTRADOR'])
+      ] %}
+      <li class="business-step{{ ' is-highlighted' if rol in roles or rol == 'GERENCIA' }}">{{ icon(simbolo) }}<span>{{ codigo }}</span><strong>{{ titulo }}</strong>{% if rol in roles %}<small>Tu participación</small>{% elif rol == 'GERENCIA' %}<small>Supervisión</small>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
 {% endblock %}
