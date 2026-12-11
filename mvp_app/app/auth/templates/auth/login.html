@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "partials/icon.html" import icon %}
+{% from "partials/page_header.html" import page_header %}
 {% block title %}Iniciar sesión{% endblock %}
 {% block content %}
 <div class="login-layout">
@@ -18,11 +19,9 @@
     </ul>
     <p class="login-flow">Reserva <span aria-hidden="true">→</span> Pago <span aria-hidden="true">→</span> Check-in <span aria-hidden="true">→</span> Check-out <span aria-hidden="true">→</span> Cobro</p>
   </section>
-  <section class="login-access" aria-labelledby="login-title">
+  <section class="login-access" aria-label="Acceso al sistema">
     <div class="login-card card">
-      <span class="chip">{{ icon('key') }} CU-01 · Iniciar sesión</span>
-      <h2 id="login-title">Te damos la bienvenida</h2>
-      <p class="subtitle">Ingresa tus credenciales para acceder a tu espacio de trabajo.</p>
+      {{ page_header('Te damos la bienvenida', 'Ingresa tus credenciales para acceder a tu espacio de trabajo.', cu='CU-01 · Iniciar sesión') }}
       <form method="post">
         {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
         <label for="username">Usuario</label>

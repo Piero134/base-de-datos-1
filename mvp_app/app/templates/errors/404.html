@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "partials/icon.html" import icon %}
+{% from "partials/page_header.html" import page_header %}
 {% block title %}Página no encontrada{% endblock %}
 {% block section_title %}Página no encontrada{% endblock %}
 {% block content %}
 <section class="error-page card">
   <span class="error-illustration">{{ icon('search') }}</span>
   <p class="error-code">404</p>
-  <h1>No encontramos esta página</h1>
-  <p>La dirección puede haber cambiado. Vuelve al inicio para continuar con tu trabajo.</p>
+  {{ page_header('No encontramos esta página', 'La dirección puede haber cambiado. Vuelve al inicio para continuar con tu trabajo.') }}
   <a class="btn btn-primary" href="{{ url_for('auth.landing') }}">{{ icon('home') }} Volver al inicio</a>
 </section>
 {% endblock %}

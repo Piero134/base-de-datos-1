@@ -181,6 +181,10 @@ td p:last-child { margin-bottom: 0; }
 .badge-info { background: var(--color-info-bg); color: var(--color-info-text); }
 .badge-neutral { background: var(--color-neutral-bg); color: var(--color-neutral-text); }
 .badge-purple { background: var(--color-purple-bg); color: var(--color-purple-text); }
+.badge .icon { width: 14px; height: 14px; }
+.metric-cell { min-width: 180px; font-variant-numeric: tabular-nums; }
+.metric-cell .progress { margin: 8px 0 0; }
+.rank-medal { font-size: 1.55rem; line-height: 1; }
 .flash-container { margin-bottom: 20px; }
 .flash-container:empty { margin: 0; }
 .alert { position: relative; padding: 14px 46px 14px 17px; margin-bottom: 12px; border: 1px solid #bfd7f1; border-radius: var(--radius-md); background: var(--color-info-bg); color: var(--color-info-text); font-size: .875rem; animation: alert-in 180ms ease; transition: opacity 220ms ease, transform 220ms ease, margin 220ms ease, padding 220ms ease, max-height 220ms ease; max-height: 400px; overflow: hidden; }
@@ -353,6 +357,9 @@ dialog.form-dialog .card { padding: 0; margin: 0; border: 0; box-shadow: none; }
 .login-card > .chip { font-size: .72rem; margin-bottom: 1.4rem; }
 .login-card h2 { color: var(--color-text, #23334d); font-size: clamp(1.5rem, 2vw, 1.9rem); line-height: 1.2; margin: 0 0 .75rem; letter-spacing: -.025em; }
 .login-card .subtitle { line-height: 1.65; font-size: .9rem; margin-bottom: 1.5rem; }
+.login-card .page-header { margin-bottom: 1.5rem; }
+.login-card .page-header h1 { font-size: clamp(1.5rem, 2vw, 1.9rem); }
+.login-card .page-header .subtitle { margin-bottom: 0; }
 .login-card form { display: flex; flex-direction: column; gap: .6rem; }
 .login-card form label { margin: .25rem 0 0; }
 .login-card form > .btn { margin-top: .9rem; width: 100%; justify-content: center; min-height: 46px; gap: .6rem; }
@@ -427,6 +434,8 @@ dialog.form-dialog .card { padding: 0; margin: 0; border: 0; box-shadow: none; }
 .error-illustration > .icon { width: 46px; height: 46px; transform: rotate(6deg); }
 .error-code { color: var(--color-primary, #1e3a6e); font-size: .85rem; letter-spacing: .2em; font-weight: 700; margin: 0 0 .6rem; }
 .error-page h1 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 1rem; }
+.error-page .page-header-main { justify-content: center; }
+.error-page .subtitle { max-width: 28rem; margin: 0 auto; line-height: 1.75; }
 .error-page > p:not(.error-code) { color: var(--color-text-muted, #62748c); line-height: 1.75; max-width: 28rem; margin: 0 auto 1.6rem; }
 .error-page > .btn { display: inline-flex; }
 

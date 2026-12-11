@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% from "partials/icon.html" import icon %}
+{% from "partials/page_header.html" import page_header %}
 {% block title %}Ocurrió un problema{% endblock %}
 {% block section_title %}Ocurrió un problema{% endblock %}
 {% block content %}
 <section class="error-page card">
   <span class="error-illustration">{{ icon('alert') }}</span>
   <p class="error-code">500</p>
-  <h1>No pudimos completar esta solicitud</h1>
-  <p>Vuelve al inicio e inténtalo de nuevo. Si el problema continúa, comunícate con el administrador del sistema.</p>
+  {{ page_header('No pudimos completar esta solicitud', 'Vuelve al inicio e inténtalo de nuevo. Si el problema continúa, comunícate con el administrador del sistema.') }}
   <a class="btn btn-primary" href="{{ url_for('auth.landing') }}">{{ icon('home') }} Volver al inicio</a>
 </section>
 {% endblock %}
