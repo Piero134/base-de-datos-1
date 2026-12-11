@@ -1,23 +1,31 @@
 {% extends "base.html" %}
 {% from "partials/page_header.html" import page_header %}
 {% from "partials/stepper.html" import stepper %}
+{% from "partials/icon.html" import icon %}
 {% block title %}Nueva reserva{% endblock %}
 {% block section_title %}Reservas{% endblock %}
 {% block content %}
-{{ page_header('Nueva reserva', 'Crea la reserva y continúa con habitaciones, pago y asignación de huéspedes.', 'CU-02 · Registrar reserva', [
+{% call page_header('Nueva reserva', 'Crea la reserva y continúa con habitaciones, pago y asignación de huéspedes.', 'CU-02 · Registrar reserva', [
     {"label": "Reservas", "url": url_for('reservas.listado')},
     {"label": "Nueva reserva", "url": None},
-]) }}
+]) %}
+  <button type="button" class="btn btn-secondary" data-open-modal="dlgClienteNuevo">{{ icon('user-plus') }}Cliente nuevo</button>
+{% endcall %}
 {{ stepper('reserva') }}
 
-<form class="card" method="post" action="{{ url_for('reservas.crear') }}">
+<form class="card card--wide" method="post" action="{{ url_for('reservas.crear') }}">
+  <div class="card-header"><div><h2>Datos de la reserva</h2><p>{{ session.get('nombre_hotel') }}</p></div>{{ icon('calendar') }}</div>
+  <div class="form-grid">
+  <div>
   <label for="reserva_tipo_cliente_filtro">Tipo de cliente a buscar</label>
   <select id="reserva_tipo_cliente_filtro">
     <option value="">-- Elige un tipo --</option>
     <option value="NATURAL">Persona natural</option>
     <option value="JURIDICA">Persona jurídica (empresa)</option>
   </select>
+  </div>
 
+  <div>
   <label for="reserva_id_cliente">Cliente (reservante/pagador)</label>
   <select name="id_cliente" id="reserva_id_cliente" required
           data-searchable="Buscar cliente por nombre o documento…"
@@ -28,30 +36,32 @@
       <option value="{{ c.id_cliente }}" data-filter-value="{{ c.tipo_persona }}" {% if seleccion_reserva and seleccion_reserva.id_cliente|string == c.id_cliente|string %}selected{% endif %}>{{ c.nombre_reservante }} ({{ c.tipo_persona|label('tipo_persona') }}) · {{ c.documento }}</option>
     {% endfor %}
   </select>
+  </div>
 
-  <p><strong>Sede:</strong> {{ session.get('nombre_hotel') }}</p>
-
+  <div>
   <label for="reserva_canal">Canal</label>
   <select name="canal" id="reserva_canal" required>
     {% for c in canales %}
       <option value="{{ c }}" {% if seleccion_reserva and seleccion_reserva.canal == c %}selected{% endif %}>{{ c|label('canal') }}</option>
     {% endfor %}
   </select>
-
-  <div class="form-row">
-    <div>
-      <label for="reserva_fecha_checkin">Fecha check-in</label>
-      <input type="date" name="fecha_checkin" id="reserva_fecha_checkin" required value="{{ seleccion_reserva.fecha_checkin if seleccion_reserva else '' }}">
-    </div>
-    <div>
-      <label for="reserva_fecha_checkout">Fecha check-out</label>
-      <input type="date" name="fecha_checkout" id="reserva_fecha_checkout" required value="{{ seleccion_reserva.fecha_checkout if seleccion_reserva else '' }}">
-    </div>
   </div>
 
+  <div>
+      <label for="reserva_fecha_checkin">Fecha check-in</label>
+      <input type="date" name="fecha_checkin" id="reserva_fecha_checkin" required value="{{ seleccion_reserva.fecha_checkin if seleccion_reserva else '' }}">
+  </div>
+  <div>
+      <label for="reserva_fecha_checkout">Fecha check-out</label>
+      <input type="date" name="fecha_checkout" id="reserva_fecha_checkout" required value="{{ seleccion_reserva.fecha_checkout if seleccion_reserva else '' }}">
+  </div>
+
+  <div>
   <label for="reserva_fecha_limite_pago">Fecha límite de pago</label>
   <input type="date" name="fecha_limite_pago" id="reserva_fecha_limite_pago" required value="{{ seleccion_reserva.fecha_limite_pago if seleccion_reserva else '' }}">
+  </div>
 
+  <div class="full-width">
   <label for="reserva_id_cliente_contacto">Cliente contacto <span class="optional">(opcional, corporativo)</span></label>
   <select name="id_cliente_contacto" id="reserva_id_cliente_contacto" data-searchable="Buscar cliente contacto…">
     <option value="">-- Ninguno --</option>
@@ -59,18 +69,23 @@
       <option value="{{ c.id_cliente }}" {% if seleccion_reserva and seleccion_reserva.id_cliente_contacto|string == c.id_cliente|string %}selected{% endif %}>{{ c.nombre_reservante }}</option>
     {% endfor %}
   </select>
+  </div>
 
+  <div class="full-width">
   <label for="reserva_observaciones">Observaciones <span class="optional">(opcional)</span></label>
   <textarea name="observaciones" id="reserva_observaciones">{{ seleccion_reserva.observaciones if seleccion_reserva else '' }}</textarea>
+  </div>
+  </div>
 
   {# invoca sp_registrar_reserva #}
-  <button type="submit">Crear reserva</button>
+  <div class="form-actions">
+    <a class="btn btn-secondary" href="{{ url_for('reservas.listado') }}">Volver al listado</a>
+    <button type="submit" class="btn btn-primary">Crear reserva{{ icon('arrow-right') }}</button>
+  </div>
 </form>
 
-<button type="button" class="btn-secondary btn-abrir-modal" data-open-modal="dlgClienteNuevo">+ Cliente nuevo</button>
-
-<dialog id="dlgClienteNuevo" class="form-dialog" {% if seleccion_cliente %}data-autoopen{% endif %}>
-  <h2>Cliente nuevo</h2>
+<dialog id="dlgClienteNuevo" class="form-dialog" aria-labelledby="tituloClienteNuevo" {% if seleccion_cliente %}data-autoopen{% endif %}>
+  <h2 id="tituloClienteNuevo">Cliente nuevo</h2>
   <form method="post" action="{{ url_for('reservas.cliente_nuevo') }}" id="formClienteNuevo">
     {# Copia de la cabecera de reserva ya tecleada, para no perderla al crear el cliente a mitad de camino. #}
     <input type="hidden" name="draft_canal">
@@ -171,8 +186,8 @@
     <textarea name="observaciones" id="cliente_observaciones">{{ seleccion_cliente.observaciones if seleccion_cliente else '' }}</textarea>
 
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
-      <button type="submit">Crear cliente</button>
+      <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Crear cliente</button>
     </div>
   </form>
 </dialog>
