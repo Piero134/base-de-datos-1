@@ -1,14 +1,15 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
 {% block title %}Daños pendientes{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Daños pendientes de cobro</h1>
-  <p class="subtitle">{{ filas|length }} daño{{ 's' if filas|length != 1 }} pendiente{{ 's' if filas|length != 1 }} de facturar.</p>
-</div>
+{{ page_header('Daños pendientes de cobro', (filas|length) ~ ' reportes de daños pendientes de facturar.', cu='CU-06') }}
+
 {% if filas %}
 <div class="table-scroll">
 <table>
-  <thead><tr><th>N.º</th><th>Hotel</th><th>Habitación</th><th>Descripción</th><th>Costo</th><th>Fecha reporte</th><th>Estado</th><th></th></tr></thead>
+  <thead><tr><th>N.º</th><th>Hotel</th><th>Habitación</th><th>Descripción</th><th>Costo</th><th>Fecha del reporte</th><th>Estado</th><th class="actions">Acciones</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
@@ -16,11 +17,11 @@
     <td>{{ f.hotel }}</td>
     <td>{{ f.habitacion }}</td>
     <td>{{ f.descripcion }}</td>
-    <td class="money">S/ {{ f.costo }}</td>
+    <td class="money">S/ {{ '%.2f'|format(f.costo) }}</td>
     <td>{{ f.fecha_reporte }}</td>
     <td><span class="badge {{ f.estado|badge_class('danio') }}">{{ f.estado|label('estado_danio') }}</span></td>
     <td class="actions">
-      {% if f.id_alojamiento %}<a href="{{ url_for('estadia.ver', id_alojamiento=f.id_alojamiento) }}">Ver alojamiento</a>{% endif %}
+      {% if f.id_alojamiento %}<a class="btn btn-secondary btn-sm" href="{{ url_for('estadia.ver', id_alojamiento=f.id_alojamiento) }}">Ver estadía {{ icon('arrow-right') }}</a>{% endif %}
     </td>
   </tr>
   {% endfor %}
@@ -28,6 +29,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">No hay daños pendientes de cobro.</p>
+{{ empty_state('Sin daños pendientes', 'Todos los reportes de daños están al día.', 'check') }}
 {% endif %}
 {% endblock %}

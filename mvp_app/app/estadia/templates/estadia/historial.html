@@ -1,19 +1,28 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
 {% block title %}Historial de estadías{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Historial de estadías</h1>
-  <p class="subtitle">Estadías activas e históricas, por huésped.</p>
-</div>
-<form method="get" class="card">
-  <label for="hist_id_huesped">Filtrar por número de huésped <span class="optional">(opcional)</span></label>
+{{ page_header('Historial de estadías', 'Consulta las estadías activas y anteriores de cada huésped.', cu='CU-06') }}
+<nav class="tabs" aria-label="Gestión de estadías">
+  <a href="{{ url_for('estadia.activos') }}">Estadías activas</a>
+  <a href="{{ url_for('estadia.checkouts_pendientes') }}">Check-outs pendientes</a>
+  <a href="{{ url_for('estadia.danios_pendientes') }}">Daños pendientes</a>
+  <a class="active" aria-current="page" href="{{ url_for('estadia.historial') }}">Historial de estadías</a>
+</nav>
+
+<form method="get" class="card card--wide toolbar">
+  <div><label for="hist_id_huesped">Filtrar por número de huésped <span class="optional">(opcional)</span></label>
   <input type="number" name="id_huesped" id="hist_id_huesped" value="{{ id_huesped or '' }}">
-  <button type="submit">Filtrar</button>
+  </div>
+  <button type="submit" class="btn btn-primary">{{ icon('search') }}Filtrar</button>
+  <a class="btn btn-secondary" href="{{ url_for('estadia.historial') }}">Limpiar</a>
 </form>
 {% if filas %}
 <div class="table-scroll">
 <table>
-  <thead><tr><th>Huésped</th><th>Hotel</th><th>Habitación</th><th>Tipo</th><th>Check-in real</th><th>Salida huésped</th><th>Checkout habitación</th><th>Noches</th><th>Estado</th></tr></thead>
+  <thead><tr><th>Huésped</th><th>Hotel</th><th>Habitación</th><th>Tipo</th><th>Check-in real</th><th>Salida del huésped</th><th>Check-out de habitación</th><th>Noches</th><th>Estado</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
@@ -32,8 +41,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">
-  {% if id_huesped %}No hay estadías registradas para el huésped #{{ id_huesped }}.{% else %}No hay estadías registradas todavía.{% endif %}
-</p>
+{{ empty_state('Sin estadías registradas', 'No hay estadías para el huésped seleccionado.' if id_huesped else 'Las estadías aparecerán aquí cuando se registre la primera llegada.', 'bed') }}
 {% endif %}
 {% endblock %}
