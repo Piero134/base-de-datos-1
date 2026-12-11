@@ -1,26 +1,27 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
 {% block title %}Cuenta #{{ cuenta.id_cuenta }}{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div class="breadcrumb"><a href="{{ url_for('caja.cuentas') }}">Cuentas por cobrar</a> &rsaquo; <span class="current">Cuenta #{{ cuenta.id_cuenta }}</span></div>
-  <h1>Cuenta por cobrar #{{ cuenta.id_cuenta }}</h1>
+{% call page_header('Cuenta n.º ' ~ cuenta.id_cuenta, 'Estadía n.º ' ~ cuenta.id_alojamiento ~ ' · Detalle de cargos y pagos', cu='CU-13', crumbs=[{'label': 'Cuentas por cobrar', 'url': url_for('caja.cuentas')}, {'label': 'Cuenta n.º ' ~ cuenta.id_cuenta, 'url': None}]) %}
+  <span class="badge {{ cuenta.estado_cuenta|badge_class('cuenta') }}">{{ cuenta.estado_cuenta|label('estado_cuenta') }}</span>
+{% endcall %}
+<div class="kpi-grid" aria-label="Resumen de la cuenta">
+  <article class="kpi"><span class="kpi-icon">{{ icon('receipt') }}</span><span class="kpi-label">Total de la cuenta</span><strong class="kpi-value">S/ {{ cuenta.total }}</strong><p class="kpi-hint">Subtotal: S/ {{ cuenta.subtotal }} · IGV (18%): S/ {{ cuenta.impuestos }}</p></article>
+  <article class="kpi"><span class="kpi-icon">{{ icon('check') }}</span><span class="kpi-label">Pagado</span><strong class="kpi-value">S/ {{ cuenta.ya_pagado }}</strong><p class="kpi-hint">Pagos registrados en esta cuenta</p></article>
+  <article class="kpi{{ ' kpi-card--attention' if cuenta.saldo_pendiente > 0 }}"><span class="kpi-icon">{{ icon('wallet') }}</span><span class="kpi-label">Saldo pendiente</span><strong class="kpi-value">S/ {{ cuenta.saldo_pendiente }}</strong><p class="kpi-hint">{{ 'Cuenta cancelada en su totalidad' if cuenta.estado_cuenta == 'PAGADA' else 'Importe pendiente de cobro' }}</p></article>
 </div>
-<div class="card card--readonly">
-  <dl class="kv-list">
-    <dt>Alojamiento</dt><dd>#{{ cuenta.id_alojamiento }}</dd>
-    <dt>Estado</dt><dd><span class="badge {{ cuenta.estado_cuenta|badge_class('cuenta') }}">{{ cuenta.estado_cuenta|label('estado_cuenta') }}</span></dd>
-    <dt>Subtotal</dt><dd>S/ {{ cuenta.subtotal }}</dd>
-    <dt>IGV (18%)</dt><dd>S/ {{ cuenta.impuestos }}</dd>
-    <dt>Total</dt><dd class="highlight">S/ {{ cuenta.total }}</dd>
-    <dt>Ya pagado</dt><dd>S/ {{ cuenta.ya_pagado }}</dd>
-    <dt>Saldo pendiente</dt><dd class="highlight">S/ {{ cuenta.saldo_pendiente }}</dd>
-  </dl>
-</div>
+{% set porcentaje = ([100, [0, (cuenta.ya_pagado|float / cuenta.total|float * 100)]|max]|min) if cuenta.total|float > 0 else 0 %}
+<section class="card" aria-labelledby="avance-cobro">
+  <div class="card-header"><h2 id="avance-cobro">Avance del cobro</h2><span class="badge badge-info">{{ '%.0f'|format(porcentaje) }}% pagado</span></div>
+  <div class="progress" role="progressbar" aria-label="Porcentaje pagado" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ '%.2f'|format(porcentaje) }}"><div class="progress-fill" style="width: {{ '%.2f'|format(porcentaje) }}%"></div></div>
+</section>
 
 <h2>Detalle</h2>
 {% if detalle %}
 <div class="table-scroll">
-<table>
+<table class="table">
   <thead><tr><th>Concepto</th><th>Cantidad</th><th>Precio unit.</th><th>Subtotal</th></tr></thead>
   <tbody>
   {% for d in detalle %}
@@ -30,13 +31,13 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">Esta cuenta no tiene líneas de detalle.</p>
+{{ empty_state('Sin cargos detallados', 'Esta cuenta no tiene conceptos de cobro registrados.', icono='receipt') }}
 {% endif %}
 
 <h2>Pagos registrados</h2>
 {% if pagos %}
 <div class="table-scroll">
-<table>
+<table class="table">
   <thead><tr><th>Monto</th><th>Método</th><th>Fecha</th></tr></thead>
   <tbody>
   {% for p in pagos %}
@@ -46,13 +47,14 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">Todavía no se registraron pagos para esta cuenta.</p>
+{{ empty_state('Sin pagos registrados', 'Los pagos aparecerán aquí después de registrarlos en esta cuenta.', icono='credit-card') }}
 {% endif %}
 
 {% if cuenta.estado_cuenta != 'PAGADA' %}
 <h2>Registrar pago</h2>
 <form class="card" method="post" action="{{ url_for('caja.registrar_pago', id_cuenta=cuenta.id_cuenta) }}"
-      data-confirm="¿Registrar este pago de forma definitiva?">
+      data-confirm-title="Registrar pago de cuenta" data-confirm="¿Registrar este pago de forma definitiva?" data-confirm-ok="Registrar pago">
+  <div class="card-header"><h3>Nuevo pago</h3><span class="chip">CU-13</span></div>
   <label for="pago_monto">Monto <span class="optional">(saldo pendiente: S/ {{ cuenta.saldo_pendiente }})</span></label>
   <input type="number" step="0.01" min="0.01" max="{{ cuenta.saldo_pendiente }}" name="monto" id="pago_monto" required value="{{ seleccion.monto if seleccion else '' }}">
   <label for="pago_metodo_pago">Método de pago</label>
@@ -61,10 +63,9 @@
       <option value="{{ m }}" {% if seleccion and seleccion.metodo_pago == m %}selected{% endif %}>{{ m|label('metodo_pago') }}</option>
     {% endfor %}
   </select>
-  {# invoca sp_registrar_pago_cuenta #}
-  <button type="submit">Registrar pago</button>
+  <div class="form-actions"><button class="btn btn-primary" type="submit">{{ icon('credit-card') }} Registrar pago</button></div>
 </form>
 {% endif %}
 
-<p><a href="{{ url_for('caja.cuentas') }}">Volver al listado de cuentas</a></p>
+<a class="btn btn-secondary" href="{{ url_for('caja.cuentas') }}">{{ icon('wallet') }} Volver a cuentas</a>
 {% endblock %}
