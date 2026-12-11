@@ -1,25 +1,28 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
 {% block title %}Check-in{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div class="breadcrumb"><a href="{{ url_for('estadia.activos') }}">Estadía</a> &rsaquo; <span class="current">Check-in</span></div>
-  <h1>Check-in pendiente</h1>
-  <p class="subtitle">Una fila por habitación todavía sin check-in, en reservas ya confirmadas. Busca por el nombre o documento del titular para encontrarla rápido.</p>
-</div>
+{% call page_header('Check-in pendiente', 'Encuentra la habitación por nombre o documento del titular, o por el reservante.', cu='CU-05', crumbs=[
+  {'label': 'Estadías', 'url': url_for('estadia.activos')}, {'label': 'Check-in'}
+]) %}
+  <a class="btn btn-secondary" href="{{ url_for('estadia.activos') }}">{{ icon('bed') }}Ver estadías activas</a>
+{% endcall %}
 
-<form method="get" class="card card--wide filter-bar">
+<form method="get" class="card card--wide toolbar">
   <div>
     <label for="buscar">Buscar por titular <span class="optional">(nombre, documento, o reservante)</span></label>
     <input type="text" name="buscar" id="buscar" placeholder="Ej. García o 45123678" value="{{ buscar }}">
   </div>
-  <button type="submit">Buscar</button>
+  <button type="submit" class="btn btn-primary">{{ icon('search') }}Buscar</button>
 </form>
 
 {% if filas %}
 <div class="table-scroll">
 <table>
   <thead>
-    <tr><th>Titular</th><th>Documento</th><th>Reserva</th><th>Reservante</th><th>Habitación</th><th>Check-in previsto</th><th></th></tr>
+    <tr><th>Titular</th><th>Documento</th><th>Reserva</th><th>Reservante</th><th>Habitación</th><th>Check-in previsto</th><th class="actions">Acciones</th></tr>
   </thead>
   <tbody>
   {% for f in filas %}
@@ -32,9 +35,9 @@
     <td>{{ f.fecha_checkin }}</td>
     <td class="actions">
       {% if f.tiene_titular %}
-      <a href="{{ url_for('estadia.checkin_reserva', id_reserva=f.id_reserva) }}#hab_{{ f.id_detalle_reserva }}_{{ f.n_habitacion }}">Check-in →</a>
+      <a class="btn btn-primary btn-sm" href="{{ url_for('estadia.checkin_reserva', id_reserva=f.id_reserva) }}#hab_{{ f.id_detalle_reserva }}_{{ f.n_habitacion }}">Realizar check-in {{ icon('arrow-right') }}</a>
       {% else %}
-      <a href="{{ url_for('reservas.preasignar', id_reserva=f.id_reserva) }}">Falta titular →</a>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('reservas.preasignar', id_reserva=f.id_reserva) }}">Asignar titular</a>
       {% endif %}
     </td>
   </tr>
@@ -43,8 +46,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">
-  {% if buscar %}Ningún titular coincide con "{{ buscar }}".{% else %}No hay habitaciones pendientes de check-in.{% endif %}
-</p>
+{{ empty_state('Sin coincidencias' if buscar else 'Sin llegadas pendientes', 'No encontramos titulares con esa búsqueda. Prueba con otro nombre o documento.' if buscar else 'Las habitaciones de reservas confirmadas aparecerán aquí cuando tengan una llegada pendiente.', 'search' if buscar else 'check') }}
 {% endif %}
 {% endblock %}

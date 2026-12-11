@@ -1,14 +1,23 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
 {% block title %}Check-outs pendientes{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Check-outs pendientes</h1>
-  <p class="subtitle">Alojamientos activos cuya fecha de salida planificada ya llegó o venció.</p>
-</div>
+{% call page_header('Check-outs pendientes', 'Habitaciones activas cuya fecha de salida planificada ya llegó o venció.', cu='CU-07') %}
+  <a class="btn btn-secondary" href="{{ url_for('estadia.activos') }}">{{ icon('bed') }}Ver estadías activas</a>
+{% endcall %}
+<nav class="tabs" aria-label="Gestión de estadías">
+  <a href="{{ url_for('estadia.activos') }}">Estadías activas</a>
+  <a class="active" aria-current="page" href="{{ url_for('estadia.checkouts_pendientes') }}">Check-outs pendientes</a>
+  <a href="{{ url_for('estadia.danios_pendientes') }}">Daños pendientes</a>
+  <a href="{{ url_for('estadia.historial') }}">Historial de estadías</a>
+</nav>
+
 {% if filas %}
 <div class="table-scroll">
 <table>
-  <thead><tr><th>Alojamiento</th><th>Hotel</th><th>Habitación</th><th>Checkout planificado</th><th>Check-in real</th><th>Cliente</th><th></th></tr></thead>
+  <thead><tr><th>Alojamiento</th><th>Hotel</th><th>Habitación</th><th>Check-out previsto</th><th>Check-in real</th><th>Cliente</th><th class="actions">Acciones</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
@@ -18,13 +27,13 @@
     <td>{{ f.checkout_planificado }}</td>
     <td>{{ f.fecha_checkin_real }}</td>
     <td>{{ f.cliente }}</td>
-    <td class="actions"><a href="{{ url_for('estadia.ver', id_alojamiento=f.id_alojamiento) }}">Ver</a></td>
+    <td class="actions"><a class="btn btn-secondary btn-sm" href="{{ url_for('estadia.ver', id_alojamiento=f.id_alojamiento) }}">Revisar salida {{ icon('arrow-right') }}</a></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p class="empty-state">No hay check-outs pendientes en este momento.</p>
+{{ empty_state('Salidas al día', 'No hay habitaciones pendientes de check-out en este momento.', 'check') }}
 {% endif %}
 {% endblock %}
