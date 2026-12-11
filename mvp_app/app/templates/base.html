@@ -1,94 +1,121 @@
+{% from 'partials/icon.html' import icon %}
 <!doctype html>
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Hotel MVP{% endblock %}</title>
+  <title>{% block title %}Inicio{% endblock %} · SITEMINDER</title>
+  <meta name="theme-color" content="#1E3A6E">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
+<body class="{{ 'has-session' if session.get('rol') else 'guest-layout' }}">
   {# match_blueprint=True: marca el link activo para CUALQUIER pantalla del
      blueprint (útil cuando un solo link de menú cubre varias sub-pantallas,
      ej. Reservas, Estadía, Caja). Sin ese flag, solo se activa en match
      exacto de endpoint (necesario cuando un blueprint tiene varios links de
      menú distintos, ej. Reportes, Administración). #}
-  {% macro navlink(endpoint, label, match_blueprint=False) -%}
+  {% macro navlink(endpoint, label, pictograma, match_blueprint=False) -%}
   {%- set seccion = endpoint.split('.')[0] -%}
   {%- set es_activo = (request.blueprint == seccion) if match_blueprint else (request.endpoint == endpoint) -%}
-  <a href="{{ url_for(endpoint, **kwargs) }}"{% if es_activo %} class="active" aria-current="page"{% endif %}>{{ label }}</a>
+  <a href="{{ url_for(endpoint, **kwargs) }}" class="nav-link{{ ' active' if es_activo }}"{% if es_activo %} aria-current="page"{% endif %}>{{ icon(pictograma) }}<span>{{ label }}</span></a>
   {%- endmacro %}
 
   <a class="skip-link" href="#main">Saltar al contenido</a>
 
-  <header class="topbar">
-    <div class="brand">{{ session.get('nombre_hotel') or 'Administración general' }}</div>
-    <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav">
-      <span class="sr-only">Abrir menú</span>&#9776;
-    </button>
-    <nav id="mainNav">
-      {% if session.get('rol') %}
-        {{ navlink('auth.landing', 'Inicio') }}
-      {% endif %}
+  <div class="app-shell">
+  {% if session.get('rol') %}
+  <aside class="sidebar" id="mainNav" aria-label="Menú principal">
+    <a class="sidebar-brand" href="{{ url_for('auth.landing') }}" aria-label="SITEMINDER · Inicio">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="SITEMINDER" width="220" height="48">
+      <span>Gestión de reservas y estadías</span>
+    </a>
+    <nav class="sidebar-nav" aria-label="Navegación por rol">
+      <div class="nav-group">
+        <p class="nav-group-label">Mi espacio</p>
+        {{ navlink('auth.landing', 'Inicio', 'home') }}
+      </div>
+      <div class="nav-group">
+        <p class="nav-group-label">{{ {'RECEPCION': 'Operación hotelera', 'CAJA': 'Pagos y cuentas', 'GERENCIA': 'Reportes y análisis', 'ADMINISTRADOR': 'Administración'}.get(session.get('rol'), 'Gestión') }}</p>
       {% if session.get('rol') == 'RECEPCION' %}
-        {{ navlink('disponibilidad.buscar', 'Disponibilidad') }}
-        {{ navlink('reservas.listado', 'Reservas', match_blueprint=True) }}
-        {{ navlink('estadia.activos', 'Estadía', match_blueprint=True) }}
-        {{ navlink('habitaciones_recepcion', 'Habitaciones') }}
+        {{ navlink('disponibilidad.buscar', 'Disponibilidad', 'search') }}
+        {{ navlink('reservas.listado', 'Reservas', 'calendar', match_blueprint=True) }}
+        {{ navlink('estadia.activos', 'Estadía', 'bed', match_blueprint=True) }}
+        {{ navlink('habitaciones_recepcion', 'Habitaciones', 'door') }}
       {% elif session.get('rol') == 'CAJA' %}
-        {{ navlink('reservas.listado', 'Pagos pendientes', match_blueprint=True, pagado=0) }}
-        {{ navlink('caja.cuentas', 'Cuentas por cobrar', match_blueprint=True) }}
-        {{ navlink('administracion.auditoria', 'Auditoría') }}
+        {{ navlink('reservas.listado', 'Pagos pendientes', 'credit-card', match_blueprint=True, pagado=0) }}
+        {{ navlink('caja.cuentas', 'Cuentas por cobrar', 'wallet', match_blueprint=True) }}
+        {{ navlink('administracion.auditoria', 'Auditoría', 'clipboard') }}
       {% elif session.get('rol') == 'GERENCIA' %}
-        {{ navlink('reportes.ocupacion', 'Ocupación') }}
-        {{ navlink('reportes.ocupacion_mensual', 'Ocupación mensual') }}
-        {{ navlink('reportes.ingresos', 'Ingresos') }}
-        {{ navlink('reportes.ingresos_mensuales', 'Ingresos mensuales') }}
-        {{ navlink('reportes.ranking', 'Ranking clientes') }}
-        {{ navlink('administracion.auditoria', 'Auditoría') }}
+        {{ navlink('reportes.ocupacion', 'Ocupación', 'bed') }}
+        {{ navlink('reportes.ocupacion_mensual', 'Ocupación mensual', 'calendar') }}
+        {{ navlink('reportes.ingresos', 'Ingresos', 'chart-bar') }}
+        {{ navlink('reportes.ingresos_mensuales', 'Ingresos mensuales', 'trending-up') }}
+        {{ navlink('reportes.ranking', 'Ranking de clientes', 'users') }}
+        {{ navlink('administracion.auditoria', 'Auditoría', 'clipboard') }}
       {% elif session.get('rol') == 'ADMINISTRADOR' %}
-        {{ navlink('administracion.hoteles', 'Hoteles') }}
-        {{ navlink('administracion.tipos_habitacion', 'Tipos habitación') }}
-        {{ navlink('administracion.habitaciones', 'Habitaciones') }}
-        {{ navlink('administracion.categorias_servicio', 'Categorías servicio') }}
-        {{ navlink('administracion.servicios', 'Servicios') }}
-        {{ navlink('administracion.planes_tarifa', 'Planes tarifa') }}
-        {{ navlink('administracion.tarifas', 'Tarifas') }}
-        {{ navlink('administracion.empleados', 'Empleados') }}
-        {{ navlink('administracion.usuarios', 'Usuarios') }}
-        {{ navlink('administracion.auditoria', 'Auditoría') }}
+        {{ navlink('administracion.hoteles', 'Hoteles', 'building') }}
+        {{ navlink('administracion.tipos_habitacion', 'Tipos de habitación', 'bed') }}
+        {{ navlink('administracion.habitaciones', 'Habitaciones', 'door') }}
+        {{ navlink('administracion.categorias_servicio', 'Categorías de servicio', 'clipboard') }}
+        {{ navlink('administracion.servicios', 'Servicios', 'receipt') }}
+        {{ navlink('administracion.planes_tarifa', 'Planes de tarifa', 'calendar') }}
+        {{ navlink('administracion.tarifas', 'Tarifas', 'credit-card') }}
+        {{ navlink('administracion.empleados', 'Empleados', 'users') }}
+        {{ navlink('administracion.usuarios', 'Usuarios', 'shield') }}
+        {{ navlink('administracion.auditoria', 'Auditoría', 'clipboard') }}
       {% endif %}
+      </div>
+      <div class="nav-group">
+        <p class="nav-group-label">Sistema</p>
+        {{ navlink('auth.acerca', 'Acerca del sistema', 'info') }}
+      </div>
     </nav>
-    <div class="session-info">
-      {% if session.get('rol') %}
-        <span>{{ session.get('nombre_empleado') }}</span>
-        <a href="{{ url_for('auth.logout') }}">Salir</a>
-      {% else %}
-        <a href="{{ url_for('auth.login') }}">Ingresar</a>
-      {% endif %}
+    <div class="sidebar-footer">{{ icon('shield') }}<span>Un equipo. Toda la cadena.</span></div>
+  </aside>
+  <button type="button" class="nav-backdrop" data-nav-close aria-label="Cerrar menú" hidden></button>
+  {% endif %}
+  <div class="app-main">
+  {% if session.get('rol') %}
+  <header class="topbar">
+    <button type="button" class="btn btn-ghost btn-icon nav-toggle" id="navToggle" aria-expanded="false" aria-controls="mainNav" aria-label="Abrir menú">{{ icon('menu') }}</button>
+    <div class="topbar-title">{% block section_title %}{{ self.title() }}{% endblock %}</div>
+    <div class="topbar-actions">
+      <span class="chip site-chip">{{ icon('building') }}{{ session.get('nombre_hotel') or 'Toda la cadena' }}</span>
+      <div class="session-info">
+        <span class="user-avatar" aria-hidden="true">{{ (session.get('nombre_empleado') or 'U')[:1]|upper }}</span>
+        <span class="user-details"><strong>{{ session.get('nombre_empleado') }}</strong><span>{{ actor_rol(session.get('rol')) }}{{ ' general' if session.get('rol') == 'ADMINISTRADOR' and session.get('id_hotel') is none }}</span></span>
+      </div>
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('auth.logout') }}">{{ icon('log-out') }}<span>Salir</span></a>
     </div>
   </header>
+  {% endif %}
 
-  <main class="content" id="main" tabindex="-1">
+  <main class="content{{ ' auth-content' if not session.get('rol') }}" id="main" tabindex="-1">
     {% include 'partials/flash.html' %}
     {% block content %}{% endblock %}
   </main>
+  {% if session.get('rol') %}
+  <footer class="app-footer">SITEMINDER · Sistema de Gestión de Reservas y Estadías · v2.0 · Diseño de Software – Grupo 05</footer>
+  {% endif %}
+  </div>
+  </div>
 
-  <dialog id="confirmDialog" class="confirm-dialog">
+  <dialog id="confirmDialog" class="confirm-dialog" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
     <form method="dialog">
+      <div class="dialog-icon">{{ icon('alert') }}</div>
+      <h2 id="confirmTitle">Confirmar acción</h2>
       <p id="confirmMessage"></p>
       <div class="dialog-actions">
-        <button type="button" class="btn-secondary" id="confirmCancel">Cancelar</button>
-        <button type="button" id="confirmAccept">Confirmar</button>
+        <button type="button" class="btn btn-secondary" id="confirmCancel">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="confirmAccept">Confirmar</button>
       </div>
     </form>
   </dialog>
 
   <script>
     (function () {
-      // La navbar es sticky y su alto varía según el rol (algunos menús
-      // envuelven a 2 líneas en pantallas medianas): se publica como
-      // variable CSS para que scroll-padding-top (ver style.css) no deje
-      // los saltos a anclas (#hab_x_y, #seccion-...) tapados detrás.
+      // Las anclas respetan la altura de la barra superior.
       var topbar = document.querySelector('.topbar');
       function actualizarAlturaTopbar() {
         if (topbar) {
@@ -99,10 +126,12 @@
       window.addEventListener('resize', actualizarAlturaTopbar);
 
       var confirmDialog = document.getElementById('confirmDialog');
+      var confirmTitle = document.getElementById('confirmTitle');
       var confirmMessage = document.getElementById('confirmMessage');
       var confirmAccept = document.getElementById('confirmAccept');
       var confirmCancel = document.getElementById('confirmCancel');
       var pendingForm = null;
+      var pendingSubmitter = null;
 
       function marcarProcesando(form) {
         var btn = form.querySelector('button[type="submit"], input[type="submit"]');
@@ -125,19 +154,31 @@
       // que ambos comportamientos se pisen entre sí.
       document.querySelectorAll('form').forEach(function (form) {
         form.addEventListener('submit', function (evt) {
+          if (evt.defaultPrevented) { return; }
+          if (form.dataset.submitting === 'true') {
+            evt.preventDefault();
+            return;
+          }
           if (form.dataset.confirm && form.dataset.confirmed !== 'true') {
             evt.preventDefault();
             evt.stopImmediatePropagation();
             pendingForm = form;
+            pendingSubmitter = evt.submitter;
+            confirmTitle.textContent = form.dataset.confirmTitle || 'Confirmar acción';
             confirmMessage.textContent = form.dataset.confirm;
+            confirmAccept.textContent = form.dataset.confirmOk || 'Confirmar';
+            confirmAccept.className = 'btn ' + (form.dataset.confirmVariant === 'danger' ? 'btn-danger' : 'btn-primary');
+            confirmDialog.classList.toggle('confirm-dialog--danger', form.dataset.confirmVariant === 'danger');
             if (typeof confirmDialog.showModal === 'function') {
               confirmDialog.showModal();
+              confirmCancel.focus();
             } else if (window.confirm(form.dataset.confirm)) {
               form.dataset.confirmed = 'true';
-              form.requestSubmit();
+              form.requestSubmit(pendingSubmitter || undefined);
             }
             return;
           }
+          form.dataset.submitting = 'true';
           marcarProcesando(form);
         });
       });
@@ -147,8 +188,9 @@
           confirmDialog.close();
           if (pendingForm) {
             pendingForm.dataset.confirmed = 'true';
-            pendingForm.requestSubmit();
+            pendingForm.requestSubmit(pendingSubmitter || undefined);
             pendingForm = null;
+            pendingSubmitter = null;
           }
         });
       }
@@ -156,8 +198,24 @@
         confirmCancel.addEventListener('click', function () {
           confirmDialog.close();
           pendingForm = null;
+          pendingSubmitter = null;
         });
       }
+      confirmDialog.addEventListener('cancel', function () {
+        pendingForm = null;
+        pendingSubmitter = null;
+      });
+      // Al volver con Atrás, los botones deben volver a estar disponibles.
+      window.addEventListener('pageshow', function () {
+        document.querySelectorAll('form[data-submitting]').forEach(function (form) {
+          delete form.dataset.submitting;
+          delete form.dataset.confirmed;
+          form.querySelectorAll('[data-original-text]').forEach(function (btn) {
+            btn.disabled = false;
+            btn.textContent = btn.dataset.originalText;
+          });
+        });
+      });
 
       // Ventanas flotantes genéricas (registro de persona: cliente/huésped
       // nuevo): cualquier botón con data-open-modal="idDelDialog" abre ese
@@ -209,6 +267,7 @@
         function cerrar() {
           alerta.classList.add('alert-closing');
           alerta.addEventListener('transitionend', function () { alerta.remove(); }, { once: true });
+          window.setTimeout(function () { alerta.remove(); }, 350);
         }
         var cerrarBtn = alerta.querySelector('.alert-close');
         if (cerrarBtn) { cerrarBtn.addEventListener('click', cerrar); }
@@ -244,10 +303,43 @@
       var toggle = document.getElementById('navToggle');
       var nav = document.getElementById('mainNav');
       if (toggle && nav) {
-        toggle.addEventListener('click', function () {
-          var open = nav.classList.toggle('open');
+        var backdrop = document.querySelector('[data-nav-close]');
+        var pantallaMovil = window.matchMedia('(max-width: 900px)');
+        function mostrarMenu(open, devolverFoco) {
+          nav.classList.toggle('open', open);
           toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          toggle.setAttribute('aria-label', open ? 'Cerrar menú' : 'Abrir menú');
+          backdrop.hidden = !open;
+          document.body.classList.toggle('nav-open', open);
+          nav.inert = pantallaMovil.matches && !open;
+          if (devolverFoco) { toggle.focus(); }
+        }
+        toggle.addEventListener('click', function () {
+          var open = !nav.classList.contains('open');
+          mostrarMenu(open);
+          if (open) { nav.querySelector('a').focus(); }
         });
+        backdrop.addEventListener('click', function () { mostrarMenu(false, true); });
+        document.addEventListener('keydown', function (evt) {
+          if (evt.key === 'Escape' && nav.classList.contains('open')) { mostrarMenu(false, true); }
+          if (evt.key === 'Tab' && nav.classList.contains('open')) {
+            var enlaces = nav.querySelectorAll('a[href], button:not([disabled])');
+            var primero = enlaces[0];
+            var ultimo = enlaces[enlaces.length - 1];
+            if (document.activeElement === toggle) {
+              evt.preventDefault();
+              (evt.shiftKey ? ultimo : primero).focus();
+            } else if (evt.shiftKey && document.activeElement === primero || !evt.shiftKey && document.activeElement === ultimo) {
+              evt.preventDefault();
+              toggle.focus();
+            } else if (!nav.contains(document.activeElement)) {
+              evt.preventDefault();
+              primero.focus();
+            }
+          }
+        });
+        pantallaMovil.addEventListener('change', function () { mostrarMenu(false); });
+        mostrarMenu(false);
       }
 
       // Selects con buscador: cualquier <select data-searchable="placeholder">
@@ -329,6 +421,7 @@
 
         function renderMenu() {
           menu.innerHTML = '';
+          input.removeAttribute('aria-activedescendant');
           opcionesLi = [];
           activo = -1;
           var texto = input.value.trim().toLowerCase();
@@ -347,7 +440,9 @@
             var textoOpcion = opt.textContent.trim();
             var li = document.createElement('li');
             li.className = 'combobox-option';
+            li.id = menu.id + '_opcion_' + opcionesLi.length;
             li.setAttribute('role', 'option');
+            li.setAttribute('aria-selected', 'false');
             li.textContent = textoOpcion;
             // mousedown (no click) para que dispare antes que el blur del input.
             li.addEventListener('mousedown', function (evt) {
@@ -360,10 +455,16 @@
         }
 
         function marcarActivo(indice) {
-          opcionesLi.forEach(function (li) { li.classList.remove('is-active'); });
+          opcionesLi.forEach(function (li) {
+            li.classList.remove('is-active');
+            li.setAttribute('aria-selected', 'false');
+          });
+          input.removeAttribute('aria-activedescendant');
           activo = indice;
           if (activo >= 0 && opcionesLi[activo]) {
             opcionesLi[activo].classList.add('is-active');
+            opcionesLi[activo].setAttribute('aria-selected', 'true');
+            input.setAttribute('aria-activedescendant', opcionesLi[activo].id);
             opcionesLi[activo].scrollIntoView({ block: 'nearest' });
           }
         }
@@ -388,6 +489,7 @@
         function cerrarMenu() {
           menu.classList.remove('is-open');
           input.setAttribute('aria-expanded', 'false');
+          input.removeAttribute('aria-activedescendant');
           window.removeEventListener('scroll', posicionarMenu, true);
           window.removeEventListener('resize', posicionarMenu);
         }
