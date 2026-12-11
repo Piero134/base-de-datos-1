@@ -15,7 +15,7 @@
 <div class="card card--readonly" id="seccion-salida">
   <dl class="kv-list">
     <dt>Tipo</dt><dd>{{ aloj.tipo }} (capacidad base {{ aloj.capacidad_base }})</dd>
-    <dt>Estado</dt><dd><span class="badge {{ aloj.estado|badge_class }}">{{ aloj.estado }}</span></dd>
+    <dt>Estado</dt><dd><span class="badge {{ aloj.estado|badge_class('alojamiento') }}">{{ aloj.estado|label('estado_alojamiento') }}</span></dd>
     <dt>Check-in real</dt><dd>{{ aloj.fecha_checkin_real }}</dd>
     <dt>Check-out real</dt><dd>{{ aloj.fecha_checkout_real or '—' }}</dd>
   </dl>
@@ -69,7 +69,7 @@
   <tbody>
   {% for c in consumos %}
   <tr>
-    <td>{{ c.categoria }}</td><td>{{ c.servicio }}</td><td>{{ c.cantidad }}</td>
+    <td>{{ c.categoria }}</td><td>{{ c.servicio }}</td><td class="numeric">{{ c.cantidad }}</td>
     <td class="money">S/ {{ c.precio_unitario }}</td><td class="money">S/ {{ c.subtotal }}</td><td>{{ c.fecha_consumo }}</td>
   </tr>
   {% endfor %}
@@ -109,7 +109,7 @@
   <thead><tr><th>Descripción</th><th>Costo</th><th>Fecha</th><th>Estado</th></tr></thead>
   <tbody>
   {% for d in danios %}
-  <tr><td>{{ d.descripcion }}</td><td class="money">S/ {{ d.costo }}</td><td>{{ d.fecha_reporte }}</td><td><span class="badge {{ d.estado|badge_class }}">{{ d.estado }}</span></td></tr>
+  <tr><td>{{ d.descripcion }}</td><td class="money">S/ {{ d.costo }}</td><td>{{ d.fecha_reporte }}</td><td><span class="badge {{ d.estado|badge_class('danio') }}">{{ d.estado|label('estado_danio') }}</span></td></tr>
   {% endfor %}
   </tbody>
 </table>

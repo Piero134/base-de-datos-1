@@ -4,14 +4,14 @@
 <div class="page-header">
   <div class="breadcrumb"><a href="{{ url_for('caja.cuentas') }}">Cuentas por cobrar</a> &rsaquo; <span class="current">Generar</span></div>
   <h1>Generar cuenta por cobrar</h1>
-  <p class="subtitle">Alojamientos con checkout hecho y consumos o daños sin facturar.</p>
+  <p class="subtitle">Alojamientos con check-out realizado y consumos o daños sin facturar.</p>
 </div>
 {% if alojamientos %}
 <form class="card card--center" method="post">
   <label for="gc_id_alojamiento">Alojamiento</label>
   <select name="id_alojamiento" id="gc_id_alojamiento" required data-searchable="Buscar alojamiento por hotel o habitación…">
     {% for a in alojamientos %}
-      <option value="{{ a.id_alojamiento }}">#{{ a.id_alojamiento }} · {{ a.hotel }}, hab. {{ a.habitacion }} (checkout {{ a.fecha_checkout_real }})</option>
+      <option value="{{ a.id_alojamiento }}">#{{ a.id_alojamiento }} · {{ a.hotel }}, hab. {{ a.habitacion }} (check-out {{ a.fecha_checkout_real }})</option>
     {% endfor %}
   </select>
   {# invoca sp_generar_cuenta_cobrar #}

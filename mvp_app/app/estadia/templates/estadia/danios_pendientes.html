@@ -8,7 +8,7 @@
 {% if filas %}
 <div class="table-scroll">
 <table>
-  <thead><tr><th>ID</th><th>Hotel</th><th>Habitación</th><th>Descripción</th><th>Costo</th><th>Fecha reporte</th><th>Estado</th><th></th></tr></thead>
+  <thead><tr><th>N.º</th><th>Hotel</th><th>Habitación</th><th>Descripción</th><th>Costo</th><th>Fecha reporte</th><th>Estado</th><th></th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
@@ -18,7 +18,7 @@
     <td>{{ f.descripcion }}</td>
     <td class="money">S/ {{ f.costo }}</td>
     <td>{{ f.fecha_reporte }}</td>
-    <td><span class="badge {{ f.estado|badge_class }}">{{ f.estado }}</span></td>
+    <td><span class="badge {{ f.estado|badge_class('danio') }}">{{ f.estado|label('estado_danio') }}</span></td>
     <td class="actions">
       {% if f.id_alojamiento %}<a href="{{ url_for('estadia.ver', id_alojamiento=f.id_alojamiento) }}">Ver alojamiento</a>{% endif %}
     </td>

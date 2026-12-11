@@ -15,7 +15,7 @@
   <dl class="kv-list">
     <dt>Reservante</dt><dd>{{ reserva.nombre_reservante }}</dd>
     <dt>Monto total</dt><dd class="highlight">S/ {{ reserva.monto_total }}</dd>
-    <dt>Estado actual</dt><dd><span class="badge {{ reserva.estado|badge_class }}">{{ reserva.estado }}</span></dd>
+    <dt>Estado actual</dt><dd><span class="badge {{ reserva.estado|badge_class('reserva') }}">{{ reserva.estado|label('estado_reserva') }}</span></dd>
   </dl>
 
   {# Esta pantalla solo se sirve a CAJA/ADMINISTRADOR (@requiere_rol en la

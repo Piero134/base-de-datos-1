@@ -13,7 +13,7 @@
 </div>
 
 {% if es_terminal %}
-<p class="empty-state">Esta reserva está en estado {{ reserva.estado }}; ya no se puede continuar el check-in.</p>
+<p class="empty-state">Esta reserva está en estado {{ reserva.estado|label('estado_reserva') }}; ya no se puede continuar el check-in.</p>
 {% elif completo %}
 <p class="alert alert-success">✓ Check-in completo: ya se hizo check-in de todos los huéspedes identificados de esta reserva.</p>
 {% endif %}
@@ -43,7 +43,7 @@
           <span class="badge badge-good">✓ Registrado</span>
           <a href="{{ url_for('estadia.ver', id_alojamiento=slot.estadia.id_alojamiento) }}">ver →</a>
         {% elif es_terminal %}
-          <span class="optional">No disponible: reserva {{ reserva.estado }}</span>
+          <span class="optional">No disponible: reserva {{ reserva.estado|label('estado_reserva') }}</span>
         {% elif hab.id_alojamiento %}
           {# habitación ya abierta: sumar a este huésped no necesita elegir nada más #}
           <form method="post" action="{{ url_for('estadia.checkin_post') }}" class="inline-form">

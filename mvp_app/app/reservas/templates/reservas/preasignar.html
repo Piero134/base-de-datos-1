@@ -13,7 +13,7 @@
 </div>
 
 {% if es_terminal %}
-<p class="empty-state">Esta reserva está en estado {{ reserva.estado }}; ya no se pueden asignar huéspedes.</p>
+<p class="empty-state">Esta reserva está en estado {{ reserva.estado|label('estado_reserva') }}; ya no se pueden asignar huéspedes.</p>
 {% elif not lineas %}
 <p class="empty-state">Esta reserva todavía no tiene líneas de habitación. <a href="{{ url_for('reservas.detalle', id_reserva=reserva.id_reserva) }}">Agrega una línea primero →</a></p>
 {% endif %}
@@ -120,7 +120,7 @@
         <input type="text" name="telefono" id="h_telefono" placeholder="987654321" value="{{ seleccion_huesped.telefono if seleccion_huesped else '' }}">
       </div>
       <div>
-        <label for="h_email">Email <span class="optional">(opcional)</span></label>
+        <label for="h_email">Correo electrónico <span class="optional">(opcional)</span></label>
         <input type="email" name="email" id="h_email" value="{{ seleccion_huesped.email if seleccion_huesped else '' }}">
       </div>
     </div>

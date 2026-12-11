@@ -4,7 +4,7 @@
 <div class="page-header page-header--actions">
   <div>
     <h1>Cuentas por cobrar</h1>
-    <p class="subtitle">{{ filas|length }} cuenta{{ 's' if filas|length != 1 }} {{ 'con estado ' + estado if estado else 'en total' }}.</p>
+    <p class="subtitle">{{ filas|length }} cuenta{{ 's' if filas|length != 1 }} {{ 'con estado ' + estado|label('estado_cuenta') if estado else 'en total' }}.</p>
   </div>
   <a href="{{ url_for('caja.generar_cuenta_form') }}" class="btn-primary-link">+ Generar cuenta por cobrar</a>
 </div>
@@ -16,13 +16,13 @@
 {% if filas %}
 <div class="table-scroll">
 <table>
-  <thead><tr><th>ID</th><th>Alojamiento</th><th>Estado</th><th>Subtotal</th><th>Impuestos</th><th>Total</th><th>Pagado</th><th>Saldo</th><th></th></tr></thead>
+  <thead><tr><th>N.º</th><th>Alojamiento</th><th>Estado</th><th>Subtotal</th><th>Impuestos</th><th>Total</th><th>Pagado</th><th>Saldo</th><th></th></tr></thead>
   <tbody>
   {% for c in filas %}
   <tr>
     <td>#{{ c.id_cuenta }}</td>
     <td>#{{ c.id_alojamiento }}</td>
-    <td><span class="badge {{ c.estado_cuenta|badge_class }}">{{ c.estado_cuenta }}</span></td>
+    <td><span class="badge {{ c.estado_cuenta|badge_class('cuenta') }}">{{ c.estado_cuenta|label('estado_cuenta') }}</span></td>
     <td class="money">S/ {{ c.subtotal }}</td>
     <td class="money">S/ {{ c.impuestos }}</td>
     <td class="money">S/ {{ c.total }}</td>
@@ -36,7 +36,7 @@
 </div>
 {% else %}
 <p class="empty-state">
-  {% if estado %}No hay cuentas con estado {{ estado }}.{% else %}Todavía no hay cuentas por cobrar generadas.{% endif %}
+  {% if estado %}No hay cuentas con estado {{ estado|label('estado_cuenta') }}.{% else %}Todavía no hay cuentas por cobrar generadas.{% endif %}
 </p>
 {% endif %}
 {% endblock %}

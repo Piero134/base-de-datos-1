@@ -8,7 +8,7 @@
 <div class="card card--readonly">
   <dl class="kv-list">
     <dt>Alojamiento</dt><dd>#{{ cuenta.id_alojamiento }}</dd>
-    <dt>Estado</dt><dd><span class="badge {{ cuenta.estado_cuenta|badge_class }}">{{ cuenta.estado_cuenta }}</span></dd>
+    <dt>Estado</dt><dd><span class="badge {{ cuenta.estado_cuenta|badge_class('cuenta') }}">{{ cuenta.estado_cuenta|label('estado_cuenta') }}</span></dd>
     <dt>Subtotal</dt><dd>S/ {{ cuenta.subtotal }}</dd>
     <dt>IGV (18%)</dt><dd>S/ {{ cuenta.impuestos }}</dd>
     <dt>Total</dt><dd class="highlight">S/ {{ cuenta.total }}</dd>
@@ -24,7 +24,7 @@
   <thead><tr><th>Concepto</th><th>Cantidad</th><th>Precio unit.</th><th>Subtotal</th></tr></thead>
   <tbody>
   {% for d in detalle %}
-  <tr><td>{{ d.concepto }}</td><td>{{ d.cantidad }}</td><td class="money">S/ {{ d.precio_unitario }}</td><td class="money">S/ {{ d.subtotal }}</td></tr>
+  <tr><td>{{ d.concepto }}</td><td class="numeric">{{ d.cantidad }}</td><td class="money">S/ {{ d.precio_unitario }}</td><td class="money">S/ {{ d.subtotal }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -40,7 +40,7 @@
   <thead><tr><th>Monto</th><th>Método</th><th>Fecha</th></tr></thead>
   <tbody>
   {% for p in pagos %}
-  <tr><td class="money">S/ {{ p.monto }}</td><td>{{ p.metodo_pago }}</td><td>{{ p.fecha_pago }}</td></tr>
+  <tr><td class="money">S/ {{ p.monto }}</td><td>{{ p.metodo_pago|label('metodo_pago') }}</td><td>{{ p.fecha_pago }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -58,7 +58,7 @@
   <label for="pago_metodo_pago">Método de pago</label>
   <select name="metodo_pago" id="pago_metodo_pago" required>
     {% for m in metodos %}
-      <option value="{{ m }}" {% if seleccion and seleccion.metodo_pago == m %}selected{% endif %}>{{ m }}</option>
+      <option value="{{ m }}" {% if seleccion and seleccion.metodo_pago == m %}selected{% endif %}>{{ m|label('metodo_pago') }}</option>
     {% endfor %}
   </select>
   {# invoca sp_registrar_pago_cuenta #}
