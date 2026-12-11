@@ -1,4 +1,8 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
+{% from 'administracion/_tabs.html' import catalog_tabs with context %}
 {% block title %}Auditoría{% endblock %}
 {% block content %}
 {% set campos_visibles = {
@@ -7,39 +11,48 @@
   'canal': 'Canal de reserva', 'fecha_checkin': 'Fecha de check-in', 'fecha_checkout': 'Fecha de check-out',
   'fecha_limite_pago': 'Fecha límite de pago', 'pagado': 'Pago confirmado', 'fecha_pago': 'Fecha del pago',
   'monto_total': 'Monto total', 'observaciones': 'Observaciones', 'id_cuenta': 'Cuenta',
-  'id_alojamiento': 'Estadía', 'subtotal': 'Subtotal', 'impuestos': 'Impuestos', 'total': 'Total', 'saldo': 'Saldo'
+  'id_alojamiento': 'Estadía', 'subtotal': 'Subtotal', 'impuestos': 'Impuestos', 'total': 'Total', 'saldo': 'Saldo',
+  'rol': 'Rol', 'metodo_pago': 'Método de pago', 'tipo_persona': 'Tipo de persona', 'activo': 'Activo'
 } %}
 {% macro valor_visible(campo, valor, tipo) -%}
   {%- if valor is none -%}—
   {%- elif campo == 'estado' -%}{{ valor|label('estado_reserva' if tipo == 'reserva' else 'estado_cuenta') }}
   {%- elif campo == 'canal' -%}{{ valor|label('canal') }}
+  {%- elif campo == 'rol' -%}{{ valor|actor_rol }}
+  {%- elif campo == 'metodo_pago' -%}{{ valor|label('metodo_pago') }}
+  {%- elif campo == 'tipo_persona' -%}{{ valor|label('tipo_persona') }}
+  {%- elif campo == 'activo' -%}{{ 'Activo' if valor in (1, '1', true) else 'Inactivo' }}
   {%- elif campo == 'pagado' -%}{{ 'Sí' if valor in (1, '1', true) else 'No' }}
   {%- else -%}{{ valor }}
   {%- endif -%}
 {%- endmacro %}
-<div class="page-header">
-  <h1>Auditoría{% if not es_general %} · {{ session.get('nombre_hotel') }}{% endif %}</h1>
-  <p class="subtitle">Ediciones y eliminaciones en reservas y cuentas por cobrar, con quién y cuándo. Últimos 200 registros.</p>
-</div>
+{% call page_header('Auditoría' ~ (' · ' ~ (session.get('nombre_hotel') or 'Hotel') if not es_general else ''), 'Consulta quién editó o eliminó reservas y cuentas por cobrar. Se muestran los últimos 200 registros.', cu=('CU-14', 'Administración')) %}
+  <span class="chip">{{ icon('shield') }}Acceso: {{ session.get('rol')|actor_rol }}</span>
+{% endcall %}
+{{ catalog_tabs('auditoria') }}
 
-<form class="card" method="get">
+<form class="card toolbar" method="get">
   {% if es_general %}
+  <div>
   <label for="filtro_id_hotel">Hotel</label>
   <select name="id_hotel" id="filtro_id_hotel" required data-searchable="Buscar hotel…">
     {% for h in hoteles %}
       <option value="{{ h.id_hotel }}" {% if h.id_hotel == id_hotel_filtro %}selected{% endif %}>{{ h.nombre }}</option>
     {% endfor %}
   </select>
+  </div>
   {% endif %}
   {% if puede_filtrar_tabla %}
+  <div>
   <label for="filtro_tabla">Tipo de registro</label>
   <select name="tabla" id="filtro_tabla">
     <option value="" {% if not tabla_filtro %}selected{% endif %}>Todas</option>
     <option value="reserva" {% if tabla_filtro == 'reserva' %}selected{% endif %}>Reservas</option>
     <option value="cuenta_cobrar" {% if tabla_filtro == 'cuenta_cobrar' %}selected{% endif %}>Cuentas por cobrar</option>
   </select>
+  </div>
   {% endif %}
-  <button type="submit" class="btn-secondary">Filtrar</button>
+  <button type="submit" class="btn btn-secondary">{{ icon('search') }}Filtrar</button>
 </form>
 
 {% if filas %}
@@ -51,7 +64,7 @@
   <tr>
     <td>{{ f.fecha_cambio }}</td>
     <td>{{ 'Reserva' if f.tabla == 'reserva' else 'Cuenta por cobrar' }}</td>
-    <td>#{{ f.id_registro }}</td>
+    <td><strong>#{{ f.id_registro }}</strong></td>
     <td><span class="badge {{ 'badge-danger' if f.operacion == 'DELETE' else 'badge-info' }}">{{ f.operacion|label('operacion') }}</span></td>
     <td>{{ f.empleado or 'Automático / sistema' }}</td>
     <td>
@@ -73,6 +86,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">Todavía no hay cambios auditados{% if tabla_filtro %} para este filtro{% endif %}.</p>
+{{ empty_state('Sin cambios auditados', 'No hay ediciones ni eliminaciones para los filtros seleccionados.', icono='clipboard') }}
 {% endif %}
 {% endblock %}
