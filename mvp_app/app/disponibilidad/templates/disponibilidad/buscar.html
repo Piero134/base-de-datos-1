@@ -1,12 +1,17 @@
 {% extends "base.html" %}
+{% from "partials/page_header.html" import page_header %}
+{% from "partials/empty_state.html" import empty_state %}
+{% from "partials/icon.html" import icon %}
 {% block title %}Disponibilidad{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Consultar disponibilidad</h1>
-  <p class="subtitle">Disponibilidad real en {{ session.get('nombre_hotel') }}, por tipo de habitación y rango de fechas.</p>
-</div>
+{% call page_header('Consultar disponibilidad', 'Busca habitaciones en ' ~ session.get('nombre_hotel') ~ ' por tipo y fechas de estadía.', 'CU-02 · Registrar reserva') %}
+  <a class="btn btn-secondary" href="{{ url_for('reservas.nuevo') }}">{{ icon('plus') }}Nueva reserva</a>
+{% endcall %}
 
-<form class="card" method="post" action="{{ url_for('disponibilidad.buscar_post') }}">
+<form class="card card--wide" method="post" action="{{ url_for('disponibilidad.buscar_post') }}">
+  <div class="card-header"><h2>Fechas y tipo de habitación</h2>{{ icon('search') }}</div>
+  <div class="form-grid form-grid--3">
+  <div>
   <label for="id_tipo_habitacion">Tipo de habitación</label>
   <select name="id_tipo_habitacion" id="id_tipo_habitacion" required>
     {% for t in tipos %}
@@ -16,37 +21,48 @@
       </option>
     {% endfor %}
   </select>
+  </div>
 
+  <div>
   <label for="fecha_checkin">Check-in</label>
   <input type="date" name="fecha_checkin" id="fecha_checkin" required value="{{ seleccion.fecha_checkin if seleccion else '' }}">
+  </div>
 
+  <div>
   <label for="fecha_checkout">Check-out</label>
   <input type="date" name="fecha_checkout" id="fecha_checkout" required value="{{ seleccion.fecha_checkout if seleccion else '' }}">
+  </div>
+  </div>
 
   {# invoca fn_disponibilidad_tipo_habitacion #}
-  <button type="submit">Consultar disponibilidad real</button>
+  <div class="form-actions"><button type="submit" class="btn btn-primary">{{ icon('search') }}Consultar disponibilidad</button></div>
 </form>
 
 {% if resultado is not none %}
   <div class="kpi-card kpi-card--solo" role="status">
+    <span class="kpi-icon">{{ icon('bed') }}</span>
     <div class="kpi-value">{{ resultado }}</div>
     <div class="kpi-label">Habitaciones disponibles en el rango solicitado</div>
+    <p class="kpi-hint">{{ seleccion.fecha_checkin }} → {{ seleccion.fecha_checkout }}</p>
   </div>
 {% endif %}
 
 <h2>Estado puntual de habitaciones</h2>
+<p class="help-text">Estas habitaciones están disponibles en este momento. Consulta arriba la disponibilidad para las fechas de la reserva.</p>
 {% if disponibles %}
 <div class="table-scroll">
-<table>
-  <thead><tr><th>Hotel</th><th>N°</th><th>Piso</th><th>Tipo</th><th>Capacidad base</th><th>Descripción</th></tr></thead>
+<table class="table">
+  <thead><tr><th>Hotel</th><th>Habitación</th><th>Piso</th><th>Tipo</th><th>Capacidad</th><th>Estado</th><th>Descripción</th></tr></thead>
   <tbody>
   {% for d in disponibles %}
   <tr>
     <td>{{ d.hotel }}</td>
-    <td>{{ d.numero }}</td>
+    <td><strong>{{ d.numero }}</strong></td>
     <td class="numeric">{{ d.piso }}</td>
     <td>{{ d.tipo }}</td>
-    <td class="numeric">{{ d.capacidad_base }}</td>
+    <td class="numeric">{{ d.capacidad_base }} persona{{ 's' if d.capacidad_base != 1 }}</td>
+    {% set estado_habitacion = d.estado|default('DISPONIBLE') %}
+    <td><span class="badge {{ estado_habitacion|badge_class('habitacion') }}">{{ estado_habitacion|label('estado_habitacion') }}</span></td>
     <td>{{ d.descripcion or '—' }}</td>
   </tr>
   {% endfor %}
@@ -54,6 +70,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">No hay habitaciones disponibles en este momento para el hotel seleccionado.</p>
+{{ empty_state('Sin habitaciones disponibles ahora', 'Consulta un rango de fechas para conocer las opciones para una próxima estadía.', 'bed') }}
 {% endif %}
 {% endblock %}
