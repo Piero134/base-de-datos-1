@@ -1,17 +1,16 @@
 {% extends "base.html" %}
+{% from "partials/page_header.html" import page_header %}
+{% from "partials/empty_state.html" import empty_state %}
+{% from "partials/icon.html" import icon %}
 {% block title %}Reservas{% endblock %}
 {% block content %}
-<div class="page-header page-header--actions">
-  <div>
-    <h1>Reservas</h1>
-    <p class="subtitle">{{ reservas|length }} reserva{{ 's' if reservas|length != 1 }} {{ 'pendiente(s) de pago' if filtros is none else 'encontrada(s)' }}.</p>
-  </div>
+{% call page_header('Reservas', (reservas|length|string) ~ (' reserva pendiente de pago.' if reservas|length == 1 else ' reservas pendientes de pago.') if filtros is none else (reservas|length|string) ~ (' reserva encontrada.' if reservas|length == 1 else ' reservas encontradas.'), 'CU-02 · Registrar reserva') %}
   {% if filtros is not none %}
-  <a href="{{ url_for('reservas.nuevo') }}" class="btn-primary-link">+ Nueva reserva</a>
+  <a href="{{ url_for('reservas.nuevo') }}" class="btn btn-primary">{{ icon('plus') }}Nueva reserva</a>
   {% endif %}
-</div>
+{% endcall %}
 {% if filtros is not none %}
-<form method="get" class="card card--wide filter-bar">
+<form method="get" class="card card--wide toolbar" aria-label="Filtrar reservas">
   <div>
     <label for="filtro_tipo_persona">Tipo de reservante</label>
     <select name="tipo_persona" id="filtro_tipo_persona">
@@ -36,17 +35,17 @@
     </select>
   </div>
 
-  <button type="submit">Filtrar</button>
+  <button type="submit" class="btn btn-primary">{{ icon('search') }}Filtrar</button>
 </form>
 {% endif %}
 
 {% if reservas %}
 <div class="table-scroll">
-<table>
+<table class="table">
   <thead>
   <tr>
     <th>N.º</th><th>Reservante</th><th>Documento</th><th>Estado</th><th>Pagado</th><th>Canal</th>
-    <th>Check-in</th><th>Check-out</th><th>Noches</th><th>Monto total</th><th></th>
+    <th>Check-in</th><th>Check-out</th><th>Noches</th><th>Monto total</th><th>Acciones</th>
   </tr>
   </thead>
   <tbody>
@@ -56,21 +55,23 @@
     <td>{{ r.nombre_reservante }}</td>
     <td>{{ r.documento }}</td>
     <td><span class="badge {{ r.estado|badge_class('reserva') }}">{{ r.estado|label('estado_reserva') }}</span></td>
-    <td><span class="badge {{ 'badge-good' if r.pagado else 'badge-warning' }}">{{ 'Sí' if r.pagado else 'No' }}</span></td>
+    <td><span class="badge {{ 'badge-good' if r.pagado else 'badge-warning' }}">{{ 'Pagada' if r.pagado else 'Pendiente' }}</span></td>
     <td>{{ r.canal|label('canal') }}</td>
     <td>{{ r.fecha_checkin }}</td>
     <td>{{ r.fecha_checkout }}</td>
     <td class="numeric">{{ r.noches }}</td>
     <td class="money">S/ {{ r.monto_total }}</td>
-    <td class="actions"><a href="{{ url_for('reservas.detalle', id_reserva=r.id_reserva) }}">Ver</a></td>
+    <td class="actions"><a class="btn btn-secondary btn-sm" href="{{ url_for('reservas.detalle', id_reserva=r.id_reserva) }}" aria-label="Ver reserva {{ r.id_reserva }}">Ver detalle{{ icon('arrow-right') }}</a></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p class="empty-state">
-  {% if filtros is none %}No hay reservas pendientes de pago.{% else %}Ninguna reserva coincide con los filtros.{% endif %}
-</p>
+{% if filtros is none %}
+{{ empty_state('Los pagos están al día', 'No hay reservas pendientes de pago en esta sede.', 'credit-card') }}
+{% else %}
+{{ empty_state('No se encontraron reservas', 'Prueba con otro documento o estado para ampliar la búsqueda.', 'calendar') }}
+{% endif %}
 {% endif %}
 {% endblock %}
