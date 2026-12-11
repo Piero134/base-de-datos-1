@@ -1,14 +1,19 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
 {% block title %}Ingresos por hotel{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Ingresos por hotel</h1>
-  <p class="subtitle">Ingresos por hospedaje (reservas confirmadas) más servicios consumidos.</p>
-</div>
+{{ page_header('Ingresos por hotel', 'Ingresos por hospedaje de reservas confirmadas y servicios consumidos en tu sede.', cu='CU-08') }}
 {% if filas %}
+{% set maximo = filas|map(attribute='ingreso_total')|max|float %}
+<div class="kpi-grid">
+  <article class="kpi"><span class="kpi-label">Hospedaje</span><strong class="kpi-value">S/ {{ '%.2f'|format(filas|sum(attribute='ingresos_hospedaje')) }}</strong></article>
+  <article class="kpi"><span class="kpi-label">Servicios</span><strong class="kpi-value">S/ {{ '%.2f'|format(filas|sum(attribute='ingresos_servicios')) }}</strong></article>
+  <article class="kpi"><span class="kpi-label">Ingreso total</span><strong class="kpi-value">S/ {{ '%.2f'|format(filas|sum(attribute='ingreso_total')) }}</strong></article>
+</div>
 <div class="table-scroll">
-<table>
-  <thead><tr><th>Hotel</th><th>Reservas confirmadas</th><th>Ingresos hospedaje</th><th>Ingresos servicios</th><th>Ingreso total</th></tr></thead>
+<table class="table">
+  <thead><tr><th>Hotel</th><th class="numeric">Reservas confirmadas</th><th class="money">Hospedaje</th><th class="money">Servicios</th><th>Ingreso total</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
@@ -16,13 +21,14 @@
     <td class="numeric">{{ f.reservas_confirmadas }}</td>
     <td class="money">S/ {{ f.ingresos_hospedaje }}</td>
     <td class="money">S/ {{ f.ingresos_servicios }}</td>
-    <td class="money"><strong>S/ {{ f.ingreso_total }}</strong></td>
+    <td class="metric-cell"><strong class="money">S/ {{ f.ingreso_total }}</strong><div class="progress" aria-hidden="true"><div class="progress-fill" style="width: {{ '%.2f'|format(f.ingreso_total|float / maximo * 100 if maximo else 0) }}%"></div></div></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
+<p class="help-text">Las barras comparan el ingreso total con el mayor importe mostrado.</p>
 {% else %}
-<p class="empty-state">Todavía no hay reservas confirmadas para calcular ingresos.</p>
+{{ empty_state('Sin ingresos para mostrar', 'Los ingresos aparecerán cuando haya reservas confirmadas o servicios consumidos en la sede.', icono='chart-bar') }}
 {% endif %}
 {% endblock %}

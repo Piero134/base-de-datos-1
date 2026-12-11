@@ -1,28 +1,29 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
 {% block title %}Ingresos mensuales{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Ingresos mensuales</h1>
-  <p class="subtitle">Ingreso por hospedaje mes a mes (reservas confirmadas o finalizadas), con acumulado del año y variación contra el mes anterior.</p>
-</div>
+{{ page_header('Ingresos mensuales', 'Ingresos por hospedaje de reservas confirmadas o finalizadas, con acumulado anual y variación frente al mes anterior.', cu='CU-08') }}
 {% if filas %}
+{% set maximo = filas|map(attribute='ingreso_mes')|max|float %}
+<p class="help-text">Las barras comparan cada mes con el mayor ingreso mensual del período.</p>
 <div class="table-scroll">
-<table>
-  <thead><tr><th>Mes</th><th>Ingreso del mes</th><th>Acumulado del año</th><th>Mes anterior</th><th>Variación</th></tr></thead>
+<table class="table">
+  <thead><tr><th>Mes</th><th>Ingreso del mes</th><th class="money">Acumulado del año</th><th class="money">Mes anterior</th><th>Variación</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
     <td>{{ f.mes }}</td>
-    <td class="money">S/ {{ f.ingreso_mes }}</td>
+    <td class="metric-cell"><strong class="money">S/ {{ f.ingreso_mes }}</strong><div class="progress" aria-hidden="true"><div class="progress-fill" style="width: {{ '%.2f'|format(f.ingreso_mes|float / maximo * 100 if maximo else 0) }}%"></div></div></td>
     <td class="money">S/ {{ f.ingreso_acumulado_anio }}</td>
     <td class="money">{{ 'S/ ' + f.ingreso_mes_anterior|string if f.ingreso_mes_anterior is not none else '—' }}</td>
     <td>
       {% if f.variacion_pct is none %}
       <span class="badge badge-neutral">Sin dato previo</span>
       {% elif f.variacion_pct > 0 %}
-      <span class="badge badge-good">▲ {{ f.variacion_pct }}%</span>
+      <span class="badge badge-good"><span aria-hidden="true">▲</span><span class="sr-only">Aumento de </span>+{{ f.variacion_pct }}%</span>
       {% elif f.variacion_pct < 0 %}
-      <span class="badge badge-danger">▼ {{ f.variacion_pct }}%</span>
+      <span class="badge badge-danger"><span aria-hidden="true">▼</span><span class="sr-only">Disminución de </span>{{ f.variacion_pct }}%</span>
       {% else %}
       <span class="badge badge-neutral">— 0.0%</span>
       {% endif %}
@@ -33,6 +34,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">Todavía no hay reservas confirmadas o finalizadas para calcular ingresos mensuales.</p>
+{{ empty_state('Sin ingresos mensuales', 'El reporte se completará con las reservas confirmadas o finalizadas de tu sede.', icono='trending-up') }}
 {% endif %}
 {% endblock %}
