@@ -1,0 +1,10 @@
+{% from 'partials/icon.html' import icon %}
+{% macro empty_state(titulo, texto=None, icono='info', accion=None, url=None) -%}
+<div class="empty-state">
+  <span class="empty-state-icon">{{ icon(icono) }}</span>
+  <h3>{{ titulo }}</h3>
+  {% if texto %}<p>{{ texto }}</p>{% endif %}
+  {% if accion and url %}<a class="btn btn-primary" href="{{ url }}">{{ accion }}</a>{% endif %}
+  {% if caller is defined %}<div class="empty-state-actions">{{ caller() }}</div>{% endif %}
+</div>
+{%- endmacro %}

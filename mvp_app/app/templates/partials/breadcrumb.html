@@ -1,8 +1,9 @@
 {% macro breadcrumb(pasos) -%}
-<div class="breadcrumb">
-  {%- for paso in pasos %}
-    {%- if not loop.first %} &rsaquo; {% endif -%}
-    {%- if paso.url %}<a href="{{ paso.url }}">{{ paso.label }}</a>{% else %}<span class="current">{{ paso.label }}</span>{% endif -%}
-  {%- endfor %}
-</div>
+<nav class="breadcrumb" aria-label="Ruta de navegación">
+  <ol>
+    {%- for paso in pasos %}
+    <li>{% if paso.url %}<a href="{{ paso.url }}">{{ paso.label }}</a>{% else %}<span class="current" aria-current="page">{{ paso.label }}</span>{% endif %}</li>
+    {%- endfor %}
+  </ol>
+</nav>
 {%- endmacro %}

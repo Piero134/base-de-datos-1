@@ -1,0 +1,14 @@
+{% from 'partials/breadcrumb.html' import breadcrumb %}
+{% macro page_header(titulo, subtitulo=None, cu=None, crumbs=None) -%}
+<header class="page-header">
+  {% if crumbs %}{{ breadcrumb(crumbs) }}{% endif %}
+  <div class="page-header-main">
+    <div class="page-header-heading">
+      {% if cu %}<span class="chip cu-chip">{% if cu is string %}{{ cu }}{% else %}{{ cu[0] }} · {{ cu[1] }}{% endif %}</span>{% endif %}
+      <h1>{{ titulo }}</h1>
+      {% if subtitulo %}<p class="subtitle">{{ subtitulo }}</p>{% endif %}
+    </div>
+    {% if caller is defined %}<div class="page-header-actions">{{ caller() }}</div>{% endif %}
+  </div>
+</header>
+{%- endmacro %}

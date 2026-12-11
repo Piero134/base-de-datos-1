@@ -1,0 +1,18 @@
+{% from 'partials/icon.html' import icon %}
+{% macro stepper(actual, completados=[]) -%}
+{% set pasos = [
+  ('reserva', 'CU-02', 'Reserva'), ('pago', 'CU-03', 'Pago'),
+  ('huespedes', 'CU-04', 'Huéspedes'), ('checkin', 'CU-05', 'Check-in'),
+  ('estadia', 'CU-06/07', 'Estadía y check-out'), ('cuenta', 'CU-13', 'Cuenta')
+] %}
+<nav aria-label="Progreso de la reserva">
+  <ol class="stepper">
+    {% for clave, codigo, titulo in pasos %}
+    <li class="stepper-step{% if clave == actual %} is-current{% endif %}{% if clave in completados %} is-complete{% endif %}"{% if clave == actual %} aria-current="step"{% endif %}>
+      <span class="stepper-marker">{% if clave in completados %}{{ icon('check') }}<span class="sr-only">Completado: </span>{% else %}{{ loop.index }}{% endif %}</span>
+      <span class="stepper-label"><span class="stepper-code">{{ codigo }}</span>{{ titulo }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</nav>
+{%- endmacro %}
