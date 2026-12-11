@@ -1,17 +1,20 @@
 {% extends "base.html" %}
-{% import "partials/breadcrumb.html" as crumbs %}
+{% from "partials/page_header.html" import page_header %}
+{% from "partials/stepper.html" import stepper %}
+{% from "partials/icon.html" import icon %}
 {% block title %}Confirmar pago · Reserva #{{ reserva.id_reserva }}{% endblock %}
+{% block section_title %}Reservas{% endblock %}
 {% block content %}
-<div class="page-header">
-  {{ crumbs.breadcrumb([
+{% call page_header('Confirmar pago', 'Reserva #' ~ reserva.id_reserva ~ ' · ' ~ reserva.nombre_reservante, 'CU-03 · Confirmar pago', [
     {"label": "Reservas", "url": url_for('reservas.listado')},
     {"label": "Reserva #" ~ reserva.id_reserva, "url": url_for('reservas.detalle', id_reserva=reserva.id_reserva)},
     {"label": "Confirmar pago", "url": None},
-  ]) }}
-  <h1>Confirmar pago</h1>
-  <p class="subtitle">Reserva #{{ reserva.id_reserva }} · {{ reserva.nombre_reservante }}</p>
-</div>
+  ]) %}
+  <a class="btn btn-secondary" href="{{ url_for('reservas.detalle', id_reserva=reserva.id_reserva) }}">Volver a la reserva</a>
+{% endcall %}
+{{ stepper('pago', pasos_reserva(reserva)) }}
 <div class="card card--readonly card--center">
+  <div class="card-header"><h2>Resumen del pago</h2>{{ icon('credit-card') }}</div>
   <dl class="kv-list">
     <dt>Reservante</dt><dd>{{ reserva.nombre_reservante }}</dd>
     <dt>Monto total</dt><dd class="highlight">S/ {{ reserva.monto_total }}</dd>
@@ -21,9 +24,10 @@
   {# Esta pantalla solo se sirve a CAJA/ADMINISTRADOR (@requiere_rol en la
      ruta GET); no existe un caso real en el que otro rol la vea. #}
   <form method="post" action="{{ url_for('reservas.confirmar_pago', id_reserva=reserva.id_reserva) }}"
+        data-confirm-title="Confirmar pago de la reserva" data-confirm-ok="Confirmar pago"
         data-confirm="¿Confirmar el pago de S/ {{ reserva.monto_total }} para la reserva #{{ reserva.id_reserva }}?">
     {# invoca sp_confirmar_pago #}
-    <button type="submit">Confirmar pago</button>
+    <div class="form-actions"><button type="submit" class="btn btn-primary">{{ icon('check') }}Confirmar pago</button></div>
   </form>
 </div>
 {% endblock %}
