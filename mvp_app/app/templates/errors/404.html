@@ -1,10 +1,13 @@
 {% extends "base.html" %}
+{% from "partials/icon.html" import icon %}
 {% block title %}Página no encontrada{% endblock %}
+{% block section_title %}Página no encontrada{% endblock %}
 {% block content %}
-<div class="error-page">
+<section class="error-page card">
+  <span class="error-illustration">{{ icon('search') }}</span>
   <p class="error-code">404</p>
-  <h1>Página no encontrada</h1>
-  <p>La página que buscas no existe o fue movida.</p>
-  <p><a href="{{ url_for('auth.landing') }}">Volver al inicio</a></p>
-</div>
+  <h1>No encontramos esta página</h1>
+  <p>La dirección puede haber cambiado. Vuelve al inicio para continuar con tu trabajo.</p>
+  <a class="btn btn-primary" href="{{ url_for('auth.landing') }}">{{ icon('home') }} Volver al inicio</a>
+</section>
 {% endblock %}
