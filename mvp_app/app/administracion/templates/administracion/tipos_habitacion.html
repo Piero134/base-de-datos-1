@@ -15,7 +15,7 @@
   <tbody>
   {% for f in filas %}
   <tr>
-    <td>{{ f.nombre }}</td><td>{{ f.capacidad_base }}</td><td>{{ f.descripcion or '—' }}</td>
+    <td>{{ f.nombre }}</td><td class="numeric">{{ f.capacidad_base }}</td><td>{{ f.descripcion or '—' }}</td>
     <td class="actions"><button type="button" class="btn-secondary" data-open-modal="dlgEditarTipo{{ f.id_tipo_habitacion }}">Editar</button></td>
   </tr>
   {% endfor %}

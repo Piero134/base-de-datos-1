@@ -30,20 +30,20 @@
   <tbody>
   {% for f in filas %}
   <tr>
-    <td>{{ f.tipo }}</td><td>{{ f.numero }}</td><td>{{ f.piso }}</td>
-    <td><span class="badge {{ f.estado|badge_class }}">{{ f.estado }}</span></td>
+    <td>{{ f.tipo }}</td><td>{{ f.numero }}</td><td class="numeric">{{ f.piso }}</td>
+    <td><span class="badge {{ f.estado|badge_class('habitacion') }}">{{ f.estado|label('estado_habitacion') }}</span></td>
     <td>{{ f.descripcion or '—' }}</td>
     <td>
       {% if f.estado == 'OCUPADA' %}
-      <span class="optional">Se libera automáticamente al hacer checkout.</span>
+      <span class="optional">Se libera automáticamente al hacer check-out.</span>
       {% else %}
       <form method="post" action="{{ url_for('administracion.habitacion_estado', id_habitacion=f.id_habitacion) }}"
             class="inline-form" data-confirm="¿Cambiar el estado de la habitación {{ f.numero }}?">
         <label class="sr-only" for="estado_{{ f.id_habitacion }}">Nuevo estado para la habitación {{ f.numero }}</label>
         <select name="estado" id="estado_{{ f.id_habitacion }}">
-          <option value="DISPONIBLE" {% if f.estado == 'DISPONIBLE' %}selected{% endif %}>DISPONIBLE</option>
-          <option value="RESERVADA" {% if f.estado == 'RESERVADA' %}selected{% endif %}>RESERVADA</option>
-          <option value="LIMPIEZA" {% if f.estado == 'LIMPIEZA' %}selected{% endif %}>LIMPIEZA</option>
+          <option value="DISPONIBLE" {% if f.estado == 'DISPONIBLE' %}selected{% endif %}>Disponible</option>
+          <option value="RESERVADA" {% if f.estado == 'RESERVADA' %}selected{% endif %}>Reservada</option>
+          <option value="LIMPIEZA" {% if f.estado == 'LIMPIEZA' %}selected{% endif %}>Limpieza</option>
         </select>
         {# invoca sp_cambiar_estado_habitacion; OCUPADA no es una opción a
            propósito, solo lo controla el check-in/checkout real #}

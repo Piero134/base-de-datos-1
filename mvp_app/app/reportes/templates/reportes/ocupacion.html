@@ -12,8 +12,8 @@
   <tbody>
   {% for f in filas %}
   <tr>
-    <td>{{ f.hotel }}</td><td>{{ f.tipo }}</td><td>{{ f.total_habitaciones }}</td>
-    <td>{{ f.disponibles }}</td><td>{{ f.reservadas }}</td><td>{{ f.ocupadas }}</td><td>{{ f.en_limpieza }}</td>
+    <td>{{ f.hotel }}</td><td>{{ f.tipo }}</td><td class="numeric">{{ f.total_habitaciones }}</td>
+    <td class="numeric">{{ f.disponibles }}</td><td class="numeric">{{ f.reservadas }}</td><td class="numeric">{{ f.ocupadas }}</td><td class="numeric">{{ f.en_limpieza }}</td>
   </tr>
   {% endfor %}
   </tbody>
@@ -31,7 +31,7 @@
   <thead><tr><th>Estado</th><th>Cantidad</th></tr></thead>
   <tbody>
   {% for r in resumen %}
-  <tr><td><span class="badge {{ r.estado|badge_class }}">{{ r.estado }}</span></td><td>{{ r.cantidad }}</td></tr>
+  <tr><td><span class="badge {{ r.estado|badge_class('habitacion') }}">{{ r.estado|label('estado_habitacion') }}</span></td><td class="numeric">{{ r.cantidad }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

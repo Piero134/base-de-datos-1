@@ -1,6 +1,22 @@
 {% extends "base.html" %}
 {% block title %}Auditoría{% endblock %}
 {% block content %}
+{% set campos_visibles = {
+  'estado': 'Estado', 'id_reserva': 'Reserva', 'id_cliente': 'Cliente',
+  'id_hotel': 'Sede', 'id_empleado': 'Empleado', 'id_cliente_contacto': 'Cliente de contacto',
+  'canal': 'Canal de reserva', 'fecha_checkin': 'Fecha de check-in', 'fecha_checkout': 'Fecha de check-out',
+  'fecha_limite_pago': 'Fecha límite de pago', 'pagado': 'Pago confirmado', 'fecha_pago': 'Fecha del pago',
+  'monto_total': 'Monto total', 'observaciones': 'Observaciones', 'id_cuenta': 'Cuenta',
+  'id_alojamiento': 'Estadía', 'subtotal': 'Subtotal', 'impuestos': 'Impuestos', 'total': 'Total', 'saldo': 'Saldo'
+} %}
+{% macro valor_visible(campo, valor, tipo) -%}
+  {%- if valor is none -%}—
+  {%- elif campo == 'estado' -%}{{ valor|label('estado_reserva' if tipo == 'reserva' else 'estado_cuenta') }}
+  {%- elif campo == 'canal' -%}{{ valor|label('canal') }}
+  {%- elif campo == 'pagado' -%}{{ 'Sí' if valor in (1, '1', true) else 'No' }}
+  {%- else -%}{{ valor }}
+  {%- endif -%}
+{%- endmacro %}
 <div class="page-header">
   <h1>Auditoría{% if not es_general %} · {{ session.get('nombre_hotel') }}{% endif %}</h1>
   <p class="subtitle">Ediciones y eliminaciones en reservas y cuentas por cobrar, con quién y cuándo. Últimos 200 registros.</p>
@@ -16,7 +32,7 @@
   </select>
   {% endif %}
   {% if puede_filtrar_tabla %}
-  <label for="filtro_tabla">Tabla</label>
+  <label for="filtro_tabla">Tipo de registro</label>
   <select name="tabla" id="filtro_tabla">
     <option value="" {% if not tabla_filtro %}selected{% endif %}>Todas</option>
     <option value="reserva" {% if tabla_filtro == 'reserva' %}selected{% endif %}>Reservas</option>
@@ -29,14 +45,14 @@
 {% if filas %}
 <div class="table-scroll table-scroll--tall">
 <table>
-  <thead><tr><th>Fecha</th><th>Tabla</th><th>Registro</th><th>Operación</th><th>Empleado</th><th>Cambios</th></tr></thead>
+  <thead><tr><th>Fecha</th><th>Tipo de registro</th><th>Registro</th><th>Operación</th><th>Empleado</th><th>Cambios</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
     <td>{{ f.fecha_cambio }}</td>
     <td>{{ 'Reserva' if f.tabla == 'reserva' else 'Cuenta por cobrar' }}</td>
     <td>#{{ f.id_registro }}</td>
-    <td><span class="badge {{ 'badge-danger' if f.operacion == 'DELETE' else 'badge-info' }}">{{ f.operacion }}</span></td>
+    <td><span class="badge {{ 'badge-danger' if f.operacion == 'DELETE' else 'badge-info' }}">{{ f.operacion|label('operacion') }}</span></td>
     <td>{{ f.empleado or 'Automático / sistema' }}</td>
     <td>
       {% if f.operacion == 'DELETE' %}
@@ -44,7 +60,7 @@
       {% elif f.cambios %}
       <ul class="mini-list">
         {% for campo, antes, despues in f.cambios %}
-        <li><span>{{ campo }}</span><span>{{ antes if antes is not none else '—' }} → {{ despues if despues is not none else '—' }}</span></li>
+        <li><span>{{ campos_visibles.get(campo, 'Dato del registro') }}</span><span>{{ valor_visible(campo, antes, f.tabla) }} → {{ valor_visible(campo, despues, f.tabla) }}</span></li>
         {% endfor %}
       </ul>
       {% else %}

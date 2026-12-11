@@ -13,7 +13,7 @@
   {% for f in filas %}
   <tr>
     <td>{{ f.hotel }}</td>
-    <td>{{ f.reservas_confirmadas }}</td>
+    <td class="numeric">{{ f.reservas_confirmadas }}</td>
     <td class="money">S/ {{ f.ingresos_hospedaje }}</td>
     <td class="money">S/ {{ f.ingresos_servicios }}</td>
     <td class="money"><strong>S/ {{ f.ingreso_total }}</strong></td>

@@ -13,7 +13,7 @@
   {% for f in filas %}
   <tr>
     <td>{{ f.mes }}</td>
-    <td>{{ f.estadias_iniciadas }}</td>
+    <td class="numeric">{{ f.estadias_iniciadas }}</td>
     <td>{{ f.mes_anterior if f.mes_anterior is not none else '—' }}</td>
     <td>
       {% if f.variacion is none %}

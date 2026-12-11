@@ -13,7 +13,7 @@
 {% if filas %}
 <div class="table-scroll">
 <table>
-  <thead><tr><th>Nombre</th><th>Dirección</th><th>Teléfono</th><th>Email</th><th>Activo</th>{% if es_general %}<th></th>{% endif %}</tr></thead>
+  <thead><tr><th>Nombre</th><th>Dirección</th><th>Teléfono</th><th>Correo electrónico</th><th>Activo</th>{% if es_general %}<th></th>{% endif %}</tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
@@ -42,9 +42,9 @@
     <input type="text" name="telefono" id="h_edit_telefono_{{ f.id_hotel }}"
            pattern="[0-9+\s\-\(\)]{6,20}" title="Solo números, espacios, guiones, paréntesis y '+' (6 a 20 caracteres)."
            value="{{ f.telefono or '' }}">
-    <label for="h_edit_email_{{ f.id_hotel }}">Email <span class="optional">(opcional)</span></label>
+    <label for="h_edit_email_{{ f.id_hotel }}">Correo electrónico <span class="optional">(opcional)</span></label>
     <input type="email" name="email" id="h_edit_email_{{ f.id_hotel }}"
-           pattern="[^\s@]+@[^\s@]+\.[^\s@]+" title="Ingresa un email con dominio (ej: nombre@dominio.pe)."
+           pattern="[^\s@]+@[^\s@]+\.[^\s@]+" title="Ingresa un correo con dominio (ej: nombre@dominio.pe)."
            value="{{ f.email or '' }}">
     <label class="checkbox-label">
       <input type="checkbox" name="activo" {% if f.activo %}checked{% endif %}>
@@ -81,10 +81,10 @@ de tu propio hotel.</p>
            pattern="[0-9+\s\-\(\)]{6,20}"
            title="Solo números, espacios, guiones, paréntesis y '+' (6 a 20 caracteres)."
            value="{{ seleccion.telefono if seleccion else '' }}">
-    <label for="h_email">Email <span class="optional">(opcional)</span></label>
+    <label for="h_email">Correo electrónico <span class="optional">(opcional)</span></label>
     <input type="email" name="email" id="h_email"
            pattern="[^\s@]+@[^\s@]+\.[^\s@]+"
-           title="Ingresa un email con dominio (ej: nombre@dominio.pe)."
+           title="Ingresa un correo con dominio (ej: nombre@dominio.pe)."
            value="{{ seleccion.email if seleccion else '' }}">
     <label for="h_id_ubigeo">Ubicación (departamento / provincia / distrito)</label>
     <select name="id_ubigeo" id="h_id_ubigeo" required data-searchable="Buscar por departamento, provincia o distrito…">

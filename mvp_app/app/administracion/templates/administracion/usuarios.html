@@ -47,7 +47,7 @@
   <thead><tr><th>Nombres</th><th>Apellidos</th><th>Usuario</th><th>Rol</th><th>Activo</th></tr></thead>
   <tbody>
   {% for f in filas %}
-  <tr><td>{{ f.nombres }}</td><td>{{ f.apellidos }}</td><td>{{ f.username }}</td><td>{{ f.rol }}</td><td><span class="badge {{ 'badge-good' if f.activo else 'badge-neutral' }}">{{ 'Sí' if f.activo else 'No' }}</span></td></tr>
+  <tr><td>{{ f.nombres }}</td><td>{{ f.apellidos }}</td><td>{{ f.username }}</td><td>{{ f.rol|label('rol') }}</td><td><span class="badge {{ 'badge-good' if f.activo else 'badge-neutral' }}">{{ 'Sí' if f.activo else 'No' }}</span></td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -80,13 +80,13 @@
     <input type="password" name="password" id="u_password" required minlength="8" autocomplete="new-password">
     <label for="u_rol">Rol</label>
     <select name="rol" id="u_rol" required>
-      {% for r in roles %}<option value="{{ r }}" {% if seleccion and seleccion.rol == r %}selected{% endif %}>{{ r }}</option>{% endfor %}
+      {% for r in roles %}<option value="{{ r }}" {% if seleccion and seleccion.rol == r %}selected{% endif %}>{{ r|label('rol') }}</option>{% endfor %}
     </select>
     {% if es_general %}
     <label class="checkbox-label">
       <input type="checkbox" name="administrador_general" value="1"
         {% if seleccion and seleccion.administrador_general %}checked{% endif %}>
-      Administrador general: acceso a todos los hoteles, no solo al elegido arriba. Solo aplica si el rol es ADMINISTRADOR.
+      Administrador general: acceso a todos los hoteles, no solo al elegido arriba. Solo aplica para el rol Administrador.
     </label>
     {% endif %}
     <div class="dialog-actions">
