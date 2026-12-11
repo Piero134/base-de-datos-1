@@ -1,6 +1,6 @@
 from flask import Flask, render_template
 
-from app.badges import badge_class
+from app.badges import actor_rol, badge_class, label, pasos_reserva
 from app.config import Config
 
 
@@ -8,6 +8,9 @@ def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     app.jinja_env.filters["badge_class"] = badge_class
+    app.jinja_env.filters["label"] = label
+    app.jinja_env.filters["actor_rol"] = actor_rol
+    app.jinja_env.globals.update(actor_rol=actor_rol, pasos_reserva=pasos_reserva)
 
     from app.auth.routes import bp as auth_bp
     from app.disponibilidad.routes import bp as disponibilidad_bp
