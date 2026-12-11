@@ -1,15 +1,14 @@
 {% extends "base.html" %}
-{% import "partials/breadcrumb.html" as crumbs %}
+{% from "partials/page_header.html" import page_header %}
+{% from "partials/stepper.html" import stepper %}
 {% block title %}Nueva reserva{% endblock %}
+{% block section_title %}Reservas{% endblock %}
 {% block content %}
-<div class="page-header">
-  {{ crumbs.breadcrumb([
+{{ page_header('Nueva reserva', 'Crea la reserva y continúa con habitaciones, pago y asignación de huéspedes.', 'CU-02 · Registrar reserva', [
     {"label": "Reservas", "url": url_for('reservas.listado')},
     {"label": "Nueva reserva", "url": None},
-  ]) }}
-  <h1>Nueva reserva</h1>
-  <p class="subtitle">Después de crearla podrás agregar habitaciones, confirmar el pago y asignar huéspedes.</p>
-</div>
+]) }}
+{{ stepper('reserva') }}
 
 <form class="card" method="post" action="{{ url_for('reservas.crear') }}">
   <label for="reserva_tipo_cliente_filtro">Tipo de cliente a buscar</label>
@@ -26,16 +25,16 @@
           data-filter-placeholder="Primero elige el tipo de cliente arriba…">
     <option value="">-- Selecciona un cliente --</option>
     {% for c in clientes %}
-      <option value="{{ c.id_cliente }}" data-filter-value="{{ c.tipo_persona }}" {% if seleccion_reserva and seleccion_reserva.id_cliente|string == c.id_cliente|string %}selected{% endif %}>{{ c.nombre_reservante }} ({{ c.tipo_persona }}) · {{ c.documento }}</option>
+      <option value="{{ c.id_cliente }}" data-filter-value="{{ c.tipo_persona }}" {% if seleccion_reserva and seleccion_reserva.id_cliente|string == c.id_cliente|string %}selected{% endif %}>{{ c.nombre_reservante }} ({{ c.tipo_persona|label('tipo_persona') }}) · {{ c.documento }}</option>
     {% endfor %}
   </select>
 
-  <p><strong>Hotel:</strong> {{ session.get('nombre_hotel') }}</p>
+  <p><strong>Sede:</strong> {{ session.get('nombre_hotel') }}</p>
 
   <label for="reserva_canal">Canal</label>
   <select name="canal" id="reserva_canal" required>
     {% for c in canales %}
-      <option value="{{ c }}" {% if seleccion_reserva and seleccion_reserva.canal == c %}selected{% endif %}>{{ c }}</option>
+      <option value="{{ c }}" {% if seleccion_reserva and seleccion_reserva.canal == c %}selected{% endif %}>{{ c|label('canal') }}</option>
     {% endfor %}
   </select>
 
@@ -93,7 +92,7 @@
         <input type="text" name="telefono" id="cliente_telefono" placeholder="987654321" value="{{ seleccion_cliente.telefono if seleccion_cliente else '' }}">
       </div>
       <div>
-        <label for="cliente_email">Email <span class="optional">(opcional)</span></label>
+      <label for="cliente_email">Correo electrónico <span class="optional">(opcional)</span></label>
         <input type="email" name="email" id="cliente_email" placeholder="correo@ejemplo.com" value="{{ seleccion_cliente.email if seleccion_cliente else '' }}">
       </div>
     </div>
