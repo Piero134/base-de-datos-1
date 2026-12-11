@@ -1,28 +1,29 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
 {% block title %}Ranking de clientes{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Ranking de clientes</h1>
-  <p class="subtitle">Clientes ordenados por monto total gastado en hospedaje.</p>
-</div>
+{{ page_header('Ranking de clientes', 'Clientes de toda la cadena ordenados por el monto total gastado en hospedaje.', cu='CU-08') }}
 {% if filas %}
+{% set maximo = filas|map(attribute='monto_total_gastado')|max|float %}
 <div class="table-scroll">
-<table>
-  <thead><tr><th>Ranking</th><th>Cliente</th><th>Tipo</th><th>Total reservas</th><th>Monto gastado</th></tr></thead>
+<table class="table">
+  <thead><tr><th>Posición</th><th>Cliente</th><th>Tipo</th><th class="numeric">Total de reservas</th><th>Gasto en hospedaje</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
-    <td>#{{ f.ranking }}</td>
+    <td>{% if f.ranking|int in [1, 2, 3] %}<span class="rank-medal" aria-hidden="true">{{ {1: '🥇', 2: '🥈', 3: '🥉'}[f.ranking|int] }}</span>{% endif %}<span class="{{ 'sr-only' if f.ranking|int in [1, 2, 3] }}">Puesto {{ f.ranking }}</span></td>
     <td>{{ f.nombre_reservante }}</td>
     <td>{{ f.tipo_persona|label('tipo_persona') }}</td>
     <td class="numeric">{{ f.total_reservas }}</td>
-    <td class="money">S/ {{ f.monto_total_gastado }}</td>
+    <td class="metric-cell"><strong class="money">S/ {{ f.monto_total_gastado }}</strong><div class="progress" aria-hidden="true"><div class="progress-fill" style="width: {{ '%.2f'|format(f.monto_total_gastado|float / maximo * 100 if maximo else 0) }}%"></div></div></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
+<p class="help-text">Las medallas identifican los tres primeros puestos. Las barras comparan el gasto con el cliente de mayor consumo.</p>
 {% else %}
-<p class="empty-state">Todavía no hay clientes con reservas confirmadas o finalizadas.</p>
+{{ empty_state('Sin clientes en el ranking', 'Los clientes aparecerán aquí cuando tengan reservas confirmadas o finalizadas.', icono='users') }}
 {% endif %}
 {% endblock %}
