@@ -1,25 +1,28 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
+{% from 'administracion/_tabs.html' import catalog_tabs with context %}
 {% block title %}Habitaciones{% endblock %}
 {% block content %}
-<div class="page-header page-header--actions">
-  <div>
-    <h1>Habitaciones{% if not es_general %} · {{ session.get('nombre_hotel') }}{% endif %}</h1>
-    <p class="subtitle">{{ filas|length }} habitación{{ 'es' if filas|length != 1 }} registrada{{ 's' if filas|length != 1 }}.</p>
-  </div>
+{% call page_header('Habitaciones' ~ (' · ' ~ (session.get('nombre_hotel') or 'Hotel') if not es_general else ''), 'Consulta el inventario y actualiza el estado de las habitaciones de cada sede.', cu=('CU-14', 'Administración')) %}
   {% if puede_crear %}
-  <button type="button" data-open-modal="dlgNuevaHabitacion">+ Nueva habitación</button>
+  <button type="button" class="btn btn-primary" data-open-modal="dlgNuevaHabitacion">{{ icon('door') }}Nueva habitación</button>
   {% endif %}
-</div>
+{% endcall %}
+{{ catalog_tabs('habitaciones') }}
 
 {% if es_general %}
-<form class="card" method="get">
+<form class="card toolbar" method="get">
+  <div>
   <label for="filtro_id_hotel">Hotel</label>
   <select name="id_hotel" id="filtro_id_hotel" required data-searchable="Buscar hotel…">
     {% for h in hoteles %}
       <option value="{{ h.id_hotel }}" {% if h.id_hotel == id_hotel_filtro %}selected{% endif %}>{{ h.nombre }}</option>
     {% endfor %}
   </select>
-  <button type="submit" class="btn-secondary">Ver habitaciones de este hotel</button>
+  </div>
+  <button type="submit" class="btn btn-secondary">{{ icon('search') }}Ver habitaciones</button>
 </form>
 {% endif %}
 
@@ -38,7 +41,7 @@
       <span class="optional">Se libera automáticamente al hacer check-out.</span>
       {% else %}
       <form method="post" action="{{ url_for('administracion.habitacion_estado', id_habitacion=f.id_habitacion) }}"
-            class="inline-form" data-confirm="¿Cambiar el estado de la habitación {{ f.numero }}?">
+            class="inline-form" data-confirm-title="Cambiar estado de habitación" data-confirm="¿Cambiar el estado de la habitación {{ f.numero }}?" data-confirm-ok="Actualizar estado">
         <label class="sr-only" for="estado_{{ f.id_habitacion }}">Nuevo estado para la habitación {{ f.numero }}</label>
         <select name="estado" id="estado_{{ f.id_habitacion }}">
           <option value="DISPONIBLE" {% if f.estado == 'DISPONIBLE' %}selected{% endif %}>Disponible</option>
@@ -47,7 +50,7 @@
         </select>
         {# invoca sp_cambiar_estado_habitacion; OCUPADA no es una opción a
            propósito, solo lo controla el check-in/checkout real #}
-        <button type="submit" class="btn-secondary">Actualizar</button>
+        <button type="submit" class="btn btn-secondary">Actualizar</button>
       </form>
       {% endif %}
     </td>
@@ -57,12 +60,12 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">Todavía no hay habitaciones registradas.</p>
+{{ empty_state('Sin habitaciones todavía', 'Todavía no hay habitaciones registradas en esta sede.', icono='door') }}
 {% endif %}
 
 {% if puede_crear %}
-<dialog id="dlgNuevaHabitacion" class="form-dialog" {% if seleccion %}data-autoopen{% endif %}>
-  <h2>Nueva habitación</h2>
+<dialog id="dlgNuevaHabitacion" class="form-dialog" aria-labelledby="dlgNuevaHabitacionTitulo" {% if seleccion %}data-autoopen{% endif %}>
+  <h2 id="dlgNuevaHabitacionTitulo">Nueva habitación</h2>
   <form method="post">
     {% if es_general %}
     <label for="hab_id_hotel">Hotel</label>
@@ -86,8 +89,8 @@
     <label for="hab_descripcion">Descripción <span class="optional">(opcional)</span></label>
     <textarea name="descripcion" id="hab_descripcion">{{ seleccion.descripcion if seleccion else '' }}</textarea>
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
-      <button type="submit">Crear habitación</button>
+      <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Crear habitación</button>
     </div>
   </form>
 </dialog>

@@ -1,26 +1,27 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
+{% from 'administracion/_tabs.html' import catalog_tabs with context %}
 {% block title %}Hoteles{% endblock %}
 {% block content %}
-<div class="page-header page-header--actions">
-  <div>
-    <h1>Hoteles</h1>
-    <p class="subtitle">{{ filas|length }} hotel{{ 'es' if filas|length != 1 }} registrado{{ 's' if filas|length != 1 }}.</p>
-  </div>
+{% call page_header('Hoteles', 'Administra las sedes de la cadena, sus datos de contacto y su estado.', cu=('CU-14', 'Administración')) %}
   {% if es_general %}
-  <button type="button" data-open-modal="dlgNuevoHotel">+ Nuevo hotel</button>
+  <button type="button" class="btn btn-primary" data-open-modal="dlgNuevoHotel">{{ icon('building') }}Nuevo hotel</button>
   {% endif %}
-</div>
+{% endcall %}
+{{ catalog_tabs('hoteles') }}
 {% if filas %}
 <div class="table-scroll">
 <table>
-  <thead><tr><th>Nombre</th><th>Dirección</th><th>Teléfono</th><th>Correo electrónico</th><th>Activo</th>{% if es_general %}<th></th>{% endif %}</tr></thead>
+  <thead><tr><th>Nombre</th><th>Dirección</th><th>Teléfono</th><th>Correo electrónico</th><th>Activo</th>{% if es_general %}<th><span class="sr-only">Acciones</span></th>{% endif %}</tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
     <td>{{ f.nombre }}</td><td>{{ f.direccion }}</td><td>{{ f.telefono or '—' }}</td>
-    <td>{{ f.email or '—' }}</td><td><span class="badge {{ 'badge-good' if f.activo else 'badge-neutral' }}">{{ 'Sí' if f.activo else 'No' }}</span></td>
+    <td>{{ f.email or '—' }}</td><td><span class="badge {{ 'badge-good' if f.activo else 'badge-neutral' }}">{{ 'Activo' if f.activo else 'Inactivo' }}</span></td>
     {% if es_general %}
-    <td class="actions"><button type="button" class="btn-secondary" data-open-modal="dlgEditarHotel{{ f.id_hotel }}">Editar</button></td>
+    <td class="actions"><button type="button" class="btn btn-secondary btn-sm" data-open-modal="dlgEditarHotel{{ f.id_hotel }}">Editar</button></td>
     {% endif %}
   </tr>
   {% endfor %}
@@ -29,8 +30,8 @@
 </div>
 {% if es_general %}
 {% for f in filas %}
-<dialog id="dlgEditarHotel{{ f.id_hotel }}" class="form-dialog">
-  <h2>Editar hotel</h2>
+<dialog id="dlgEditarHotel{{ f.id_hotel }}" class="form-dialog" aria-labelledby="dlgEditarHotel{{ f.id_hotel }}Titulo">
+  <h2 id="dlgEditarHotel{{ f.id_hotel }}Titulo">Editar hotel</h2>
   <form method="post" action="{{ url_for('administracion.hotel_editar', id_hotel=f.id_hotel) }}">
     <label for="h_edit_nombre_{{ f.id_hotel }}">Nombre</label>
     <input type="text" name="nombre" id="h_edit_nombre_{{ f.id_hotel }}" required
@@ -51,23 +52,23 @@
       Activo
     </label>
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
-      <button type="submit">Guardar cambios</button>
+      <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
     </div>
   </form>
 </dialog>
 {% endfor %}
 {% endif %}
 {% else %}
-<p class="empty-state">Todavía no hay hoteles registrados.</p>
+{{ empty_state('Sin hoteles todavía', 'Agrega la primera sede de la cadena para comenzar.', icono='building') }}
 {% endif %}
 
 {% if not es_general %}
 <p class="subtitle">Solo el administrador general puede crear o editar hoteles. Aquí ves los datos
 de tu propio hotel.</p>
 {% else %}
-<dialog id="dlgNuevoHotel" class="form-dialog" {% if seleccion %}data-autoopen{% endif %}>
-  <h2>Nuevo hotel</h2>
+<dialog id="dlgNuevoHotel" class="form-dialog" aria-labelledby="dlgNuevoHotelTitulo" {% if seleccion %}data-autoopen{% endif %}>
+  <h2 id="dlgNuevoHotelTitulo">Nuevo hotel</h2>
   <form method="post">
     <label for="h_nombre">Nombre</label>
     <input type="text" name="nombre" id="h_nombre" required
@@ -93,8 +94,8 @@ de tu propio hotel.</p>
       {% endfor %}
     </select>
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
-      <button type="submit">Crear hotel</button>
+      <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Crear hotel</button>
     </div>
   </form>
 </dialog>

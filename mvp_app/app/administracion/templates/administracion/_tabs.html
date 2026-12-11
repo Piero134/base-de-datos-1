@@ -1,0 +1,15 @@
+{% macro catalog_tabs(actual) -%}
+{% if session.get('rol') == 'ADMINISTRADOR' %}
+<nav class="tabs" aria-label="Catálogos y administración">
+  {% for clave, titulo in [
+    ('hoteles', 'Hoteles'), ('habitaciones', 'Habitaciones'),
+    ('tipos_habitacion', 'Tipos de habitación'), ('tarifas', 'Tarifas'),
+    ('planes_tarifa', 'Planes tarifarios'), ('servicios', 'Servicios'),
+    ('categorias_servicio', 'Categorías de servicio'), ('empleados', 'Empleados'),
+    ('usuarios', 'Usuarios'), ('auditoria', 'Auditoría')
+  ] %}
+  <a href="{{ url_for('administracion.' ~ clave) }}"{% if clave == actual %} class="active" aria-current="page"{% endif %}>{{ titulo }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+{%- endmacro %}
