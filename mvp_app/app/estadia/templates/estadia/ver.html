@@ -1,89 +1,98 @@
 {% extends "base.html" %}
-{% block title %}Alojamiento #{{ aloj.id_alojamiento }}{% endblock %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/stepper.html' import stepper %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
+{% block title %}Habitación {{ aloj.habitacion }} · Estadía{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div class="breadcrumb"><a href="{{ url_for('estadia.activos') }}">Estadía</a> &rsaquo; <span class="current">Alojamiento #{{ aloj.id_alojamiento }}</span></div>
-  <h1>{{ aloj.hotel }} · Habitación {{ aloj.habitacion }}</h1>
-  <p class="subtitle">
-    <a href="#seccion-huespedes">Huéspedes</a> ·
-    <a href="#seccion-consumos">Consumos</a> ·
-    <a href="#seccion-danios">Daños</a> ·
-    <a href="#seccion-salida">Salida / check-out</a>
-  </p>
-</div>
+{% call page_header('Habitación ' ~ aloj.habitacion, aloj.hotel ~ ' · ' ~ aloj.tipo ~ ' · Piso ' ~ aloj.piso, cu='CU-06', crumbs=[
+  {'label': 'Estadías', 'url': url_for('estadia.activos')},
+  {'label': 'Habitación ' ~ aloj.habitacion}
+]) %}
+  <span class="badge {{ aloj.estado|badge_class('alojamiento') }}">{{ aloj.estado|label('estado_alojamiento') }}</span>
+  <a class="btn btn-secondary" href="{{ url_for('estadia.activos') }}">{{ icon('bed') }}Volver a estadías</a>
+{% endcall %}
+{{ stepper('estadia', ['reserva', 'checkin']) }}
+<nav class="tabs" aria-label="Secciones de la estadía">
+  <a href="#seccion-huespedes">Huéspedes</a>
+  <a href="#seccion-consumos">Consumos</a>
+  <a href="#seccion-danios">Daños</a>
+  <a href="#seccion-salida">Check-out</a>
+</nav>
 
-<div class="card card--readonly" id="seccion-salida">
+<div class="kpi-grid">
+  <div class="kpi"><span class="kpi-icon">{{ icon('users') }}</span><span class="kpi-value">{{ huespedes|length }}</span><span class="kpi-label">Huéspedes registrados</span></div>
+  <div class="kpi"><span class="kpi-icon">{{ icon('receipt') }}</span><span class="kpi-value">S/ {{ '%.2f'|format(total_consumos) }}</span><span class="kpi-label">Consumos de la estadía</span></div>
+  <div class="kpi"><span class="kpi-icon">{{ icon('alert') }}</span><span class="kpi-value">S/ {{ '%.2f'|format(total_danios) }}</span><span class="kpi-label">Daños pendientes de cobro</span></div>
+</div>
+<div class="card">
   <dl class="kv-list">
-    <dt>Tipo</dt><dd>{{ aloj.tipo }} (capacidad base {{ aloj.capacidad_base }})</dd>
-    <dt>Estado</dt><dd><span class="badge {{ aloj.estado|badge_class('alojamiento') }}">{{ aloj.estado|label('estado_alojamiento') }}</span></dd>
+    <dt>Capacidad base</dt><dd>{{ aloj.capacidad_base }} persona{{ 's' if aloj.capacidad_base != 1 }}</dd>
     <dt>Check-in real</dt><dd>{{ aloj.fecha_checkin_real }}</dd>
-    <dt>Check-out real</dt><dd>{{ aloj.fecha_checkout_real or '—' }}</dd>
+    <dt>Check-out real</dt><dd>{{ aloj.fecha_checkout_real or 'Salida sin registrar' }}</dd>
   </dl>
-  {% if aloj.estado == 'ACTIVO' %}
-  <p><strong>Resumen antes de check-out:</strong> consumos S/ {{ '%.2f'|format(total_consumos) }}
-     + daños pendientes S/ {{ '%.2f'|format(total_danios) }} (se cobran juntos al generar la cuenta por cobrar).</p>
-  <form method="post" action="{{ url_for('estadia.checkout', id_alojamiento=aloj.id_alojamiento) }}"
-        data-confirm="¿Confirmar el check-out completo? Se cerrará la salida de cualquier huésped pendiente. Consumos: S/ {{ '%.2f'|format(total_consumos) }}. Daños pendientes: S/ {{ '%.2f'|format(total_danios) }}.">
-    {# invoca sp_realizar_checkout #}
-    <button type="submit" class="btn-danger">Realizar check-out completo</button>
-  </form>
+</div>
+
+<section class="card" id="seccion-huespedes" aria-labelledby="titulo-huespedes">
+  <div class="card-header"><div><h2 id="titulo-huespedes">Huéspedes</h2><p>Consulta su historial y registra las salidas individuales.</p></div>{{ icon('users') }}</div>
+  {% if huespedes %}
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Huésped</th><th>Participación</th><th>Registro de llegada</th><th>Salida</th><th class="actions">Acciones</th></tr></thead>
+    <tbody>
+    {% for h in huespedes %}
+    <tr>
+      <td><strong>{{ h.huesped }}</strong></td>
+      <td><span class="badge {{ 'badge-info' if h.es_titular else 'badge-neutral' }}">{{ 'Titular' if h.es_titular else 'Acompañante' }}</span></td>
+      <td>{{ h.fecha_registro }}</td>
+      <td>{{ h.fecha_salida_real or 'Sin registrar' }}</td>
+      <td class="actions">
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('estadia.historial', id_huesped=h.id_huesped) }}">Ver historial</a>
+        {% if not h.fecha_salida_real and aloj.estado == 'ACTIVO' %}
+        <form method="post" action="{{ url_for('estadia.salida_huesped', id_alojamiento=aloj.id_alojamiento) }}"
+              data-confirm-title="Registrar salida del huésped" data-confirm="¿Registrar la salida de {{ h.huesped }}?" data-confirm-ok="Registrar salida">
+          <input type="hidden" name="id_huesped" value="{{ h.id_huesped }}">
+          <button type="submit" class="btn btn-secondary btn-sm">Registrar salida</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  {{ empty_state('Sin huéspedes registrados', 'Los huéspedes aparecerán aquí cuando registren su llegada.', 'users') }}
   {% endif %}
-</div>
+</section>
 
-<h2 id="seccion-huespedes">Huéspedes</h2>
-{% if huespedes %}
-<div class="table-scroll">
-<table>
-  <thead><tr><th>Huésped</th><th>Titular</th><th>Registro</th><th>Salida</th><th></th></tr></thead>
-  <tbody>
-  {% for h in huespedes %}
-  <tr>
-    <td>{{ h.huesped }}</td>
-    <td><span class="badge {{ 'badge-good' if h.es_titular else 'badge-neutral' }}">{{ 'Sí' if h.es_titular else 'No' }}</span></td>
-    <td>{{ h.fecha_registro }}</td>
-    <td>{{ h.fecha_salida_real or '—' }}</td>
-    <td class="actions">
-      <a href="{{ url_for('estadia.historial', id_huesped=h.id_huesped) }}">Ver historial</a>
-      {% if not h.fecha_salida_real and aloj.estado == 'ACTIVO' %}
-      <form method="post" action="{{ url_for('estadia.salida_huesped', id_alojamiento=aloj.id_alojamiento) }}"
-            data-confirm="¿Registrar la salida de {{ h.huesped }}?">
-        <input type="hidden" name="id_huesped" value="{{ h.id_huesped }}">
-        <button type="submit" class="btn-secondary">Registrar salida</button>
-      </form>
-      {% endif %}
-    </td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-{% else %}
-<p class="empty-state">Todavía no hay huéspedes registrados en este alojamiento.</p>
-{% endif %}
-
-<h2 id="seccion-consumos">Consumos de servicio</h2>
-{% if consumos %}
-<div class="table-scroll">
-<table>
-  <thead><tr><th>Categoría</th><th>Servicio</th><th>Cantidad</th><th>Precio unit.</th><th>Subtotal</th><th>Fecha</th></tr></thead>
-  <tbody>
-  {% for c in consumos %}
-  <tr>
-    <td>{{ c.categoria }}</td><td>{{ c.servicio }}</td><td class="numeric">{{ c.cantidad }}</td>
-    <td class="money">S/ {{ c.precio_unitario }}</td><td class="money">S/ {{ c.subtotal }}</td><td>{{ c.fecha_consumo }}</td>
-  </tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-{% else %}
-<p class="empty-state">Todavía no se registraron consumos en este alojamiento.</p>
-{% endif %}
+<section class="card" id="seccion-consumos" aria-labelledby="titulo-consumos">
+  <div class="card-header">
+    <div><h2 id="titulo-consumos">Consumos de servicio</h2><p>Servicios registrados durante la estadía.</p></div>
+    {% if aloj.estado == 'ACTIVO' %}<button type="button" class="btn btn-secondary" data-open-modal="dlgRegistrarConsumo">{{ icon('plus') }}Registrar consumo</button>{% endif %}
+  </div>
+  {% if consumos %}
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Categoría</th><th>Servicio</th><th class="numeric">Cantidad</th><th class="money">Precio unitario</th><th class="money">Subtotal</th><th>Fecha</th></tr></thead>
+    <tbody>
+    {% for c in consumos %}
+    <tr>
+      <td>{{ c.categoria }}</td><td><strong>{{ c.servicio }}</strong></td><td class="numeric">{{ c.cantidad }}</td>
+      <td class="money">S/ {{ '%.2f'|format(c.precio_unitario) }}</td><td class="money">S/ {{ '%.2f'|format(c.subtotal) }}</td><td>{{ c.fecha_consumo }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  {{ empty_state('Sin consumos registrados', 'Registra los servicios utilizados por los huéspedes durante su estadía.', 'receipt') }}
+  {% endif %}
+</section>
 {% if aloj.estado == 'ACTIVO' %}
-<button type="button" class="btn-secondary btn-abrir-modal" data-open-modal="dlgRegistrarConsumo">+ Registrar consumo</button>
-
-<dialog id="dlgRegistrarConsumo" class="form-dialog" {% if seleccion_consumo %}data-autoopen{% endif %}>
-  <h2>Registrar consumo</h2>
+<dialog id="dlgRegistrarConsumo" class="form-dialog" aria-labelledby="titulo-registrar-consumo" {% if seleccion_consumo %}data-autoopen{% endif %}>
+  <h2 id="titulo-registrar-consumo">Registrar consumo</h2>
+  <p class="subtitle">Habitación {{ aloj.habitacion }} · {{ aloj.hotel }}</p>
   <form method="post" action="{{ url_for('estadia.registrar_consumo', id_alojamiento=aloj.id_alojamiento) }}">
     <label for="cons_id_servicio">Servicio</label>
     <select name="id_servicio" id="cons_id_servicio" required data-searchable="Buscar servicio…">
@@ -93,48 +102,68 @@
     </select>
     <label for="cons_cantidad">Cantidad</label>
     <input type="number" name="cantidad" id="cons_cantidad" min="1" value="{{ seleccion_consumo.cantidad if seleccion_consumo else 1 }}" required>
-    {# invoca sp_registrar_consumo #}
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
-      <button type="submit">Registrar consumo</button>
+      <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Registrar consumo</button>
     </div>
   </form>
 </dialog>
 {% endif %}
 
-<h2 id="seccion-danios">Daños</h2>
-{% if danios %}
-<div class="table-scroll">
-<table>
-  <thead><tr><th>Descripción</th><th>Costo</th><th>Fecha</th><th>Estado</th></tr></thead>
-  <tbody>
-  {% for d in danios %}
-  <tr><td>{{ d.descripcion }}</td><td class="money">S/ {{ d.costo }}</td><td>{{ d.fecha_reporte }}</td><td><span class="badge {{ d.estado|badge_class('danio') }}">{{ d.estado|label('estado_danio') }}</span></td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-</div>
-{% else %}
-<p class="empty-state">No hay daños registrados en este alojamiento.</p>
-{% endif %}
+<section class="card" id="seccion-danios" aria-labelledby="titulo-danios">
+  <div class="card-header">
+    <div><h2 id="titulo-danios">Daños</h2><p>Incidencias y costos asociados a la habitación.</p></div>
+    {% if aloj.estado == 'ACTIVO' %}<button type="button" class="btn btn-secondary" data-open-modal="dlgRegistrarDanio">{{ icon('plus') }}Registrar daño</button>{% endif %}
+  </div>
+  {% if danios %}
+  <div class="table-scroll">
+  <table>
+    <thead><tr><th>Descripción</th><th class="money">Costo</th><th>Fecha del reporte</th><th>Estado</th></tr></thead>
+    <tbody>
+    {% for d in danios %}
+    <tr><td>{{ d.descripcion }}</td><td class="money">S/ {{ '%.2f'|format(d.costo) }}</td><td>{{ d.fecha_reporte }}</td><td><span class="badge {{ d.estado|badge_class('danio') }}">{{ d.estado|label('estado_danio') }}</span></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  {{ empty_state('Sin daños registrados', 'Esta habitación no tiene incidencias registradas durante la estadía.', 'check') }}
+  {% endif %}
+</section>
 {% if aloj.estado == 'ACTIVO' %}
-<button type="button" class="btn-secondary btn-abrir-modal" data-open-modal="dlgRegistrarDanio">+ Registrar daño</button>
-
-<dialog id="dlgRegistrarDanio" class="form-dialog" {% if seleccion_danio %}data-autoopen{% endif %}>
-  <h2>Registrar daño</h2>
+<dialog id="dlgRegistrarDanio" class="form-dialog" aria-labelledby="titulo-registrar-danio" {% if seleccion_danio %}data-autoopen{% endif %}>
+  <h2 id="titulo-registrar-danio">Registrar daño</h2>
+  <p class="subtitle">Habitación {{ aloj.habitacion }} · {{ aloj.hotel }}</p>
   <form method="post" action="{{ url_for('estadia.registrar_danio', id_alojamiento=aloj.id_alojamiento) }}">
     <label for="dan_descripcion">Descripción del daño</label>
     <textarea name="descripcion" id="dan_descripcion" required>{{ seleccion_danio.descripcion if seleccion_danio else '' }}</textarea>
     <label for="dan_costo">Costo</label>
     <input type="number" step="0.01" min="0" name="costo" id="dan_costo" required value="{{ seleccion_danio.costo if seleccion_danio else '' }}">
-    {# invoca sp_registrar_danio #}
     <div class="dialog-actions">
-      <button type="button" class="btn-secondary" data-close-modal>Cancelar</button>
-      <button type="submit">Registrar daño</button>
+      <button type="button" class="btn btn-secondary" data-close-modal>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Registrar daño</button>
     </div>
   </form>
 </dialog>
 {% endif %}
 
-<p><a href="{{ url_for('estadia.activos') }}">Volver a alojamientos activos</a></p>
+<section class="card" id="seccion-salida" aria-labelledby="titulo-salida">
+  <div class="card-header"><div><span class="chip cu-chip">CU-07</span><h2 id="titulo-salida">Check-out de la habitación</h2><p>Revisa los cargos antes de finalizar la estadía.</p></div>{{ icon('log-out') }}</div>
+  {% if aloj.estado == 'ACTIVO' %}
+  <dl class="kv-list">
+    <dt>Consumos</dt><dd class="money">S/ {{ '%.2f'|format(total_consumos) }}</dd>
+    <dt>Daños pendientes</dt><dd class="money">S/ {{ '%.2f'|format(total_danios) }}</dd>
+    <dt>Cargos por facturar</dt><dd class="highlight money">S/ {{ '%.2f'|format(total_consumos + total_danios) }}</dd>
+  </dl>
+  <div class="actions-footer">
+    <div><p class="help-text">El check-out registra la salida de los huéspedes pendientes. Los consumos y daños se cobran juntos al generar la cuenta.</p></div>
+    <form method="post" action="{{ url_for('estadia.checkout', id_alojamiento=aloj.id_alojamiento) }}"
+          data-confirm-title="Finalizar la estadía" data-confirm="¿Confirmar el check-out completo? Se cerrará la salida de cualquier huésped pendiente. Consumos: S/ {{ '%.2f'|format(total_consumos) }}. Daños pendientes: S/ {{ '%.2f'|format(total_danios) }}." data-confirm-ok="Realizar check-out" data-confirm-variant="danger">
+      <button type="submit" class="btn btn-danger">{{ icon('log-out') }}Realizar check-out completo</button>
+    </form>
+  </div>
+  {% else %}
+  <p class="help-text">La estadía está {{ aloj.estado|label('estado_alojamiento')|lower }}.{% if aloj.fecha_checkout_real %} El check-out se registró el {{ aloj.fecha_checkout_real }}.{% endif %}</p>
+  {% endif %}
+</section>
 {% endblock %}
