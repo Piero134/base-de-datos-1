@@ -1,5 +1,86 @@
 # Checklist de verificación end-to-end — MVP Hotel
 
+## Guion vigente con la carga abundante
+
+Ejecutar `01`→`08` sobre una base recién creada y luego `09` para consultar los ejemplos.
+`10` es un flujo opcional que agrega sus propios datos; los conteos de esta sección corresponden
+a `08`, antes de ejecutar ese ejemplo. Las comprobaciones de interfaz siguientes quedan
+pendientes de repetir con la carga nueva; las evidencias de julio se conservan más abajo.
+
+La carga contiene 4 sedes, 60 habitaciones, 120 personas naturales, 12 empresas, 82 clientes,
+25 empleados, 5 usuarios, 15 servicios y 324 reservas. Hay 288 reservas distribuidas entre
+enero y diciembre de 2026, además de 12 en curso, 20 futuras y 4 con salida reciente. Las fechas
+operativas se basan en `CURDATE()`, y las reservas del calendario ajustan su estado según hoy.
+Los planes y precios se comparten entre las cuatro sedes porque `tarifa_habitacion` no tiene
+columna de hotel. El histórico de alojamientos varía con la fecha de carga.
+
+| Caso | Referencia después de ejecutar 08 |
+|---|---|
+| Estadía individual en Lima | Reserva 1, alojamiento 1, cuenta 1 con pago parcial |
+| Reserva corporativa en Lima | Reserva 2, cliente 71: Corporación Aurora Andina S.A.C.; alojamientos 2 y 3 |
+| Salida individual en habitación familiar | Reserva 3, alojamiento 4: tres personas, una ya salió y la habitación sigue activa |
+| Estadías en otras sedes | Reservas 4–6 Ica, 7–9 Arequipa, 10–12 Cusco |
+| Cuentas con estados distintos | Cuenta 1 parcial, cuenta 2 pagada y cuenta 3 pendiente sin abonos |
+| Reservas futuras | IDs 13–32, con confirmadas y pendientes |
+| Calendario 2026 | IDs 33–320, con seis reservas por sede y mes |
+| Estadías listas para continuar el flujo | Alojamientos activos 4–13 sin cuenta; permiten nuevos consumos, salida y cobro |
+| Salidas recientes listas para facturar | Reservas 321–324, una por sede, con gastos sin cuenta generada |
+| Historial de cliente frecuente | Persona natural 1; consultar sus estadías en `vw_historial_estadias` |
+
+- [ ] **Login y alcance:** probar los cinco usuarios de la tabla de credenciales del README,
+      todos con `demo1234`. `pvargas` debe poder seleccionar sedes en catálogos y auditoría;
+      `jbernilla` solo Lima;
+      `srodriguez`, `agoitia` y `lbardales` deben respetar sus roles de Gerencia, Recepción y Caja.
+- [ ] **Listado e historial:** filtrar reservas por sede, estado y canal; buscar una empresa por
+      RUC y una persona por documento. Consultar el historial de la persona 1.
+- [ ] **Estadías activas:** abrir el alojamiento 1 y los corporativos 2 y 3. En el alojamiento 4,
+      comprobar que una salida individual ya registrada no liberó la habitación.
+- [ ] **Caja:** revisar las cuentas 1, 2 y 3 y sus detalles. Verificar IGV del 18 %, pagos parciales,
+      saldo cero de la cuenta pagada y los cuatro métodos de pago en el historial.
+- [ ] **Generar cuenta:** con `lbardales`, comprobar que la reserva 321 de Lima está lista para
+      facturar. Generar su cuenta y verificar el detalle y el IGV del 18 %. Comprobar por SQL
+      los gastos sin facturar de las reservas 321–324, una por sede, antes de generar la cuenta.
+- [ ] **Reportes:** con `srodriguez`, revisar los reportes de Lima. Comprobar por SQL la ocupación
+      de las cuatro sedes, ingresos mensuales de enero a diciembre de 2026 y diferencias en el
+      ranking de clientes. `vw_ingresos_mensuales` debe devolver 48 filas para 2026; el reporte de
+      ocupación mensual refleja solo estadías iniciadas.
+- [ ] **Auditoría:** con Gerencia o Administración, comprobar cambios de reserva y cuenta y
+      bajas reales de registros temporales de demostración; Caja debe ver solo cuentas.
+- [ ] **Nuevo flujo completo:** usar una reserva futura pendiente de Lima o crear otra, asignar
+      titulares, confirmar pago como Caja y completar check-in, consumos, salida y cobro.
+      Consultar los IDs de líneas y habitaciones disponibles en la propia base antes de actuar.
+- [ ] **Continuar una estadía cargada:** elegir uno de los alojamientos activos 4–13, que aún no
+      tienen cuenta, registrar un consumo como Recepción y completar la salida de sus huéspedes.
+      Como Caja del hotel correspondiente, generar y pagar su cuenta. Para Lima se pueden usar
+      `agoitia` y `lbardales` con el alojamiento 4.
+
+## Validación de esta carga (2026-12-10)
+
+Se ejecutaron `01`→`10` en una base aislada con MySQL 8.0.46, renombrando en memoria el esquema
+y los roles de prueba. `10` se repitió dos veces. La base operativa `hotel_db` quedó intacta.
+Las comprobaciones de solapes, fechas, totales, IGV, saldos, cupos, aforo y trazabilidad no
+detectaron inconsistencias. Los reportes devolvieron 48 filas de ingresos y 48 de ocupación
+mensual para 2026 al 10 de diciembre.
+
+También se ejecutaron `08`→`10` con fechas de sesión simuladas `2026-01-10`, `2026-07-15` y
+`2027-02-15`: en los tres casos quedaron 324 reservas y 13 alojamientos activos, con 48 filas
+de ingresos para 2026, sin solapes ni diferencias de saldo. La regeneración del SQL produjo
+el mismo SHA-256.
+
+Con `test_client` de Flask se comprobaron 34 respuestas GET con estado 200, los cinco logins
+con su rol y alcance correctos, la validez de los hashes y el rechazo de los cuatro usuarios
+anteriores. Estas pruebas no usaron navegador; las comprobaciones visuales del guion siguen
+pendientes.
+
+## Evidencias históricas de verificaciones anteriores
+
+Los ítems marcados a continuación describen pruebas hechas en julio de 2026 con la carga
+anterior. Sus nombres, importes, planes e IDs de prueba son referencias históricas; para
+recorrer la carga vigente se usa el guion anterior y no esos registros antiguos.
+Los usuarios se muestran con sus equivalentes actuales del equipo según el rol; esto no
+significa que se hayan repetido las pruebas históricas con las credenciales nuevas. Los
+usuarios temporales mencionados en esas pruebas no forman parte de la carga inicial.
+
 Replica el recorrido de `Diagramas/04_Flujo_MVP_Secuencia.puml`. Verificado
 contra `hotel_db` real (MySQL) el 2026-07-06; los ítems de reservas/estadía se
 re-verificaron el 2026-07-12 tras el rediseño de asignación de huéspedes por
@@ -258,7 +339,7 @@ fecha), una duodécima el mismo 2026-07-12 tras agregar la pantalla
       nada que cobrar."*; insertando un consumo de prueba (Servicio de
       cuarto, S/25.00) el mismo alojamiento generó la cuenta correctamente
       (subtotal 25.00 + IGV 4.50 = total 29.50). `GET /caja/generar-cuenta`
-      (`grojas`, CAJA hotel 1) ya no listó el alojamiento #36 como
+      (`lbardales`, CAJA hotel 1) ya no listó el alojamiento #36 como
       candidato mientras no tuvo gastos, y mostró el estado vacío
       actualizado. Datos de prueba (consumo + cuenta) borrados al terminar,
       dejando el alojamiento #36 finalizado y sin cuenta (su estado real).
@@ -290,7 +371,7 @@ fecha), una duodécima el mismo 2026-07-12 tras agregar la pantalla
 - [x] **Administración (UC-13):** alta de un nuevo servicio (SPA — Masaje
       relajante) vía INSERT directo, visible de inmediato en el listado.
 - [x] **Alta de usuarios por el administrador (UC-13, 2026-07-12):** con
-      `lparedes` (administrador general) en `/admin/usuarios?id_hotel=1`, se
+      `pvargas` (administrador general) en `/admin/usuarios?id_hotel=1`, se
       dio login RECEPCION a un empleado sin usuario (`jsoto`) — quedó con
       `id_hotel=1` (igual al de su empleado, por el trigger de alcance) y
       pudo loguearse de inmediato. Luego, sobre el hotel 2, se creó un
@@ -298,20 +379,20 @@ fecha), una duodécima el mismo 2026-07-12 tras agregar la pantalla
       general") — quedó con `id_hotel=2`, no `NULL`. Al loguearse como
       `cmendoza`, `/admin/usuarios` se mostró fijo a su propio hotel, sin
       selector de hotel ni la sección "Administradores generales" (esa
-      sección, y la fila del propio `lparedes`, solo las ve el administrador
-      general). Una sesión GERENCIA (`rhuanca`) intentando `GET
+      sección, y la fila del propio `pvargas`, solo las ve el administrador
+      general). Una sesión GERENCIA (`srodriguez`) intentando `GET
       /admin/usuarios` fue redirigida, igual que con el resto de rutas de
       `/admin`. Verificado end-to-end con Playwright contra `hotel_db` real
       (capturas de pantalla revisadas); usuarios de prueba borrados al
       terminar.
 - [x] **Recepción ve y cambia el estado de habitaciones de su hotel
-      (2026-07-12):** con `mtorres` (RECEPCION, hotel 1), el link de nav
+      (2026-07-12):** con `agoitia` (RECEPCION, hotel 1), el link de nav
       "Habitaciones" apunta a `/habitaciones` (no `/admin/habitaciones`,
       mismo `view_func` registrado dos veces vía `app.add_url_rule`); la
       pantalla llega fija al propio hotel, sin selector de hotel y sin el
       formulario "Nueva habitación" (`puede_crear = rol == 'ADMINISTRADOR'`).
       Cambiar la habitación 101 de `LIMPIEZA` a `DISPONIBLE` funcionó y
-      quedó reflejado de inmediato en la tabla. Una sesión CAJA (`grojas`)
+      quedó reflejado de inmediato en la tabla. Una sesión CAJA (`lbardales`)
       pidiendo `GET /admin/habitaciones` siguió bloqueada, sin cambios.
       Se corrigieron además las transiciones manuales de
       `sp_cambiar_estado_habitacion` (ver `Scripts/04_Procedimientos.sql`,
@@ -336,7 +417,7 @@ fecha), una duodécima el mismo 2026-07-12 tras agregar la pantalla
       backend desde antes pero sin ningún botón en la pantalla que lo
       invocara — quedó conectado), `tipos-habitacion`, `categorias-servicio`,
       `servicios`, `planes-tarifa`, `tarifas` y `empleados`. Probado
-      end-to-end con Playwright como `lparedes` (administrador general),
+      end-to-end con Playwright como `pvargas` (administrador general),
       editando y revirtiendo un valor real en cada pantalla contra
       `hotel_db`: teléfono de Hotel San Marcos Arequipa, descripción del
       tipo "Familiar", nombre de la categoría ESTACIONAMIENTO, activo del
@@ -437,7 +518,7 @@ fecha), una duodécima el mismo 2026-07-12 tras agregar la pantalla
       sin librería de gráficos), el ingreso del mes actual con su
       variación (badge verde/rojo según suba o baje) y el top 3 de
       clientes de toda la cadena — verificado visualmente con Playwright
-      (capturas revisadas) como `rhuanca` (GERENCIA, hotel 1). Las 2
+      (capturas revisadas) como `srodriguez` (GERENCIA, hotel 1). Las 2
       reservas de prueba se borraron al terminar; de paso se encontró y
       limpió un residuo propio (una reserva `PENDIENTE` sin líneas, de un
       intento fallido anterior del mismo script de prueba por un plan
@@ -452,9 +533,9 @@ fecha), una duodécima el mismo 2026-07-12 tras agregar la pantalla
       se lee de `@auditoria_id_empleado`, fijada por
       `mvp_app/app/db.py:_marcar_empleado_actual` con el empleado de la
       sesión Flask antes de cada operación que muta datos. Probado
-      end-to-end contra `hotel_db` real: `mtorres` (RECEPCION) canceló una
+      end-to-end contra `hotel_db` real: `agoitia` (RECEPCION) canceló una
       reserva de prueba → quedó auditada con su nombre real y el diff
-      `estado: PENDIENTE → CANCELADA`; `grojas` (CAJA) registró un pago
+      `estado: PENDIENTE → CANCELADA`; `lbardales` (CAJA) registró un pago
       parcial (S/20 sobre una cuenta de S/59) → quedó auditado con su
       nombre y el diff `saldo: 59.0 → 39.0`. Como contraste, todo lo que mi
       propio script de preparación de datos hizo por conexión directa
@@ -475,10 +556,10 @@ fecha), una duodécima el mismo 2026-07-12 tras agregar la pantalla
       `auditoria` generadas se borraron al terminar, dejando la tabla
       vacía y lista para uso real.
 
-## Cómo volver a correr esta verificación
+## Cómo repetir la verificación con la carga vigente
 
 1. `cd mvp_app`, activar el venv, `python run.py`.
-2. Repetir los pasos anteriores desde el navegador (o con `curl` + cookie
-   jar por rol, como se hizo en esta sesión) contra `http://127.0.0.1:5000`.
+2. Repetir el guion vigente del inicio desde el navegador contra
+   `http://127.0.0.1:5000`, usando los usuarios y alcances actuales del README.
 3. Usar IDs reales de `hotel_db` (clientes, empleados, habitaciones
    DISPONIBLES) — se pueden consultar con `SELECT` directos si hace falta.
