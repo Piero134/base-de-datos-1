@@ -3,6 +3,7 @@ from functools import wraps
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
+from app.badges import actor_rol
 from app.db import query
 
 bp = Blueprint("auth", __name__, template_folder="templates")
@@ -61,10 +62,16 @@ def login():
         session["rol"] = u["rol"]
         session["id_hotel"] = u["id_hotel"]
         session["nombre_hotel"] = u["nombre_hotel"]
-        flash(f"Sesión iniciada como {session['nombre_empleado']} ({session['rol']}).", "success")
+        flash(f"Sesión iniciada como {session['nombre_empleado']} ({actor_rol(session['rol'])}).", "success")
         return redirect(next_url or url_for("auth.landing"))
 
     return render_template("auth/login.html", next_url=next_url)
+
+
+@bp.get("/acerca")
+@requiere_rol("RECEPCION", "CAJA", "GERENCIA", "ADMINISTRADOR")
+def acerca():
+    return render_template("auth/acerca.html")
 
 
 @bp.route("/logout")

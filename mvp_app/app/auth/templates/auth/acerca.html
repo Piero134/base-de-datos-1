@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "partials/icon.html" import icon %}
+{% from "partials/page_header.html" import page_header %}
+{% block title %}Acerca del sistema{% endblock %}
+{% block section_title %}Acerca del sistema{% endblock %}
+{% block content %}
+{{ page_header('Acerca de SITEMINDER', 'Sistema de Gestión de Reservas y Estadías', crumbs=[{'label': 'Inicio', 'url': url_for('auth.landing')}, {'label': 'Acerca del sistema', 'url': None}]) }}
+<section class="card">
+  <div class="card-header"><h2>Una operación conectada</h2><span class="chip">Versión 2.0</span></div>
+  <div class="card-body"><p>SITEMINDER centraliza las reservas, la atención de huéspedes, las estadías y los cobros de una cadena hotelera con varias sedes. Cada persona accede a las herramientas que corresponden a su rol y al alcance de su sede.</p><p>El flujo comienza con la reserva, continúa con el pago y el check-in, acompaña la estadía y termina con el check-out y el cobro de la cuenta.</p></div>
+</section>
+<h2>Actores y responsabilidades</h2>
+<div class="actor-grid">
+  {% for simbolo, actor, responsabilidad in [
+    ('calendar', 'Recepcionista', 'Consulta disponibilidad, registra reservas y clientes, asigna y registra huéspedes, realiza el check-in, atiende la estadía y gestiona el check-out, las cancelaciones y las ausencias.'),
+    ('wallet', 'Cajero', 'Confirma los pagos de reserva, genera cuentas por cobrar y registra los pagos de las cuentas pendientes.'),
+    ('chart-bar', 'Gerente', 'Consulta reportes de ocupación e ingresos, revisa tendencias mensuales y analiza el ranking de clientes y la auditoría.'),
+    ('shield', 'Administrador', 'Administra sedes, habitaciones, tarifas, servicios, empleados y usuarios. Su alcance comprende una sede o toda la cadena cuando tiene administración general.')
+  ] %}
+  <article class="card actor-card"><span class="quick-icon">{{ icon(simbolo) }}</span><h3>{{ actor }}</h3><p>{{ responsabilidad }}</p></article>
+  {% endfor %}
+</div>
+<section class="card">
+  <div class="card-header"><h2>Casos de uso del sistema</h2><span class="chip">14 casos de uso</span></div>
+  <p class="help-text">Los actores principales se indican a continuación. El Administrador también puede acceder a las operaciones habilitadas para su rol y alcance.</p>
+  <div class="table-wrapper">
+    <table class="table">
+      <thead><tr><th scope="col">Código</th><th scope="col">Caso de uso</th><th scope="col">Actor principal</th><th scope="col">Pantalla o menú</th></tr></thead>
+      <tbody>
+      {% for codigo, nombre, actor, pantalla in [
+        ('CU-01', 'Iniciar sesión', 'Todos los actores', 'Acceso al sistema'),
+        ('CU-02', 'Registrar reserva', 'Recepcionista', 'Disponibilidad · Reservas → Nueva reserva'),
+        ('CU-03', 'Confirmar pago de reserva', 'Cajero', 'Pagos pendientes → Reserva → Confirmar pago'),
+        ('CU-04', 'Asignar huéspedes', 'Recepcionista', 'Reservas → Detalle → Asignar huéspedes'),
+        ('CU-05', 'Realizar check-in', 'Recepcionista', 'Estadía → Check-in'),
+        ('CU-06', 'Registrar consumos y daños', 'Recepcionista', 'Estadía → Alojamiento activo'),
+        ('CU-07', 'Check-out y cuenta por cobrar', 'Recepcionista y Cajero', 'Estadía → Check-out · Cuentas por cobrar → Generar cuenta'),
+        ('CU-08', 'Consultar reportes', 'Gerente', 'Reportes de ocupación, ingresos y ranking de clientes'),
+        ('CU-09', 'Registrar cliente', 'Recepcionista', 'Reservas → Nueva reserva → Cliente nuevo'),
+        ('CU-10', 'Registrar huésped', 'Recepcionista', 'Reservas → Asignar huéspedes → Huésped nuevo'),
+        ('CU-11', 'Cancelar reserva', 'Recepcionista', 'Reservas → Detalle → Cancelar reserva'),
+        ('CU-12', 'Registrar no-show', 'Recepcionista', 'Reservas → Detalle → Marcar como no-show'),
+        ('CU-13', 'Registrar pago de cuenta', 'Cajero', 'Cuentas por cobrar → Detalle → Registrar pago'),
+        ('CU-14', 'Administrar catálogos', 'Administrador', 'Administración: sedes, habitaciones, tarifas, servicios y equipo')
+      ] %}
+      <tr><td><span class="chip">{{ codigo }}</span></td><td>{{ nombre }}</td><td>{{ actor }}</td><td>{{ pantalla }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+<section class="card">
+  <div class="card-header"><h2>Arquitectura</h2>{{ icon('settings') }}</div>
+  <div class="card-body">
+    <ol class="architecture" aria-label="Navegador, Flask y MySQL 8">
+      <li>{{ icon('home') }}<strong>Navegador</strong><span>Interfaz en español, adaptable a cada dispositivo</span></li>
+      <li aria-hidden="true">{{ icon('arrow-right') }}</li>
+      <li>{{ icon('settings') }}<strong>Flask</strong><span>Sesiones, permisos y pantallas del sistema</span></li>
+      <li aria-hidden="true">{{ icon('arrow-right') }}</li>
+      <li>{{ icon('building') }}<strong>MySQL 8</strong><span>Datos y reglas mediante procedimientos, vistas y disparadores</span></li>
+    </ol>
+    <p class="help-text">La interfaz usa recursos locales y funciona sin depender de servicios de diseño externos.</p>
+  </div>
+</section>
+{% endblock %}
