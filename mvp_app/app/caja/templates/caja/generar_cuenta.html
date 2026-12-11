@@ -1,23 +1,26 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
 {% block title %}Generar cuenta por cobrar{% endblock %}
 {% block content %}
-<div class="page-header">
-  <div class="breadcrumb"><a href="{{ url_for('caja.cuentas') }}">Cuentas por cobrar</a> &rsaquo; <span class="current">Generar</span></div>
-  <h1>Generar cuenta por cobrar</h1>
-  <p class="subtitle">Alojamientos con check-out realizado y consumos o daños sin facturar.</p>
-</div>
+{{ page_header('Generar cuenta por cobrar', 'Selecciona una estadía con salida registrada y consumos o daños pendientes de facturar.', cu='CU-13', crumbs=[{'label': 'Cuentas por cobrar', 'url': url_for('caja.cuentas')}, {'label': 'Generar cuenta', 'url': None}]) }}
 {% if alojamientos %}
 <form class="card card--center" method="post">
-  <label for="gc_id_alojamiento">Alojamiento</label>
+  <div class="card-header"><h2>Estadía por facturar</h2>{{ icon('receipt') }}</div>
+  <label for="gc_id_alojamiento">Hotel y habitación</label>
   <select name="id_alojamiento" id="gc_id_alojamiento" required data-searchable="Buscar alojamiento por hotel o habitación…">
     {% for a in alojamientos %}
-      <option value="{{ a.id_alojamiento }}">#{{ a.id_alojamiento }} · {{ a.hotel }}, hab. {{ a.habitacion }} (check-out {{ a.fecha_checkout_real }})</option>
+      <option value="{{ a.id_alojamiento }}">{{ a.hotel }} · Habitación {{ a.habitacion }} · Salida: {{ a.fecha_checkout_real }} · Estadía n.º {{ a.id_alojamiento }}</option>
     {% endfor %}
   </select>
-  {# invoca sp_generar_cuenta_cobrar #}
-  <button type="submit">Generar cuenta</button>
+  <p class="help-text">La cuenta reúne los consumos y daños por cobrar de la estadía seleccionada.</p>
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">{{ icon('receipt') }} Generar cuenta</button>
+    <a class="btn btn-secondary" href="{{ url_for('caja.cuentas') }}">Volver a cuentas</a>
+  </div>
 </form>
 {% else %}
-<p class="empty-state">No hay alojamientos pendientes de facturar.</p>
+{{ empty_state('Todo está al día', 'No hay estadías con consumos o daños pendientes de facturar.', icono='check', accion='Volver a cuentas', url=url_for('caja.cuentas')) }}
 {% endif %}
 {% endblock %}

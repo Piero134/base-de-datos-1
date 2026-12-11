@@ -1,42 +1,40 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
 {% block title %}Cuentas por cobrar{% endblock %}
 {% block content %}
-<div class="page-header page-header--actions">
-  <div>
-    <h1>Cuentas por cobrar</h1>
-    <p class="subtitle">{{ filas|length }} cuenta{{ 's' if filas|length != 1 }} {{ 'con estado ' + estado|label('estado_cuenta') if estado else 'en total' }}.</p>
-  </div>
-  <a href="{{ url_for('caja.generar_cuenta_form') }}" class="btn-primary-link">+ Generar cuenta por cobrar</a>
-</div>
-<div class="quick-links">
-  <a href="{{ url_for('caja.cuentas') }}" class="btn-secondary{{ ' is-current' if not estado }}">Todas</a>
-  <a href="{{ url_for('caja.cuentas', estado='PENDIENTE') }}" class="btn-secondary{{ ' is-current' if estado == 'PENDIENTE' }}">Pendientes</a>
-  <a href="{{ url_for('caja.cuentas', estado='PAGADA') }}" class="btn-secondary{{ ' is-current' if estado == 'PAGADA' }}">Pagadas</a>
-</div>
+{% call page_header('Cuentas por cobrar', 'Revisa los saldos de las estadías y registra sus pagos.', cu='CU-13') %}
+  <a href="{{ url_for('caja.generar_cuenta_form') }}" class="btn btn-primary">{{ icon('plus') }} Generar cuenta</a>
+{% endcall %}
+<nav class="tabs" aria-label="Estado de las cuentas">
+  <a href="{{ url_for('caja.cuentas') }}" class="tab{{ ' active' if not estado }}"{% if not estado %} aria-current="page"{% endif %}>Todas</a>
+  <a href="{{ url_for('caja.cuentas', estado='PENDIENTE') }}" class="tab{{ ' active' if estado == 'PENDIENTE' }}"{% if estado == 'PENDIENTE' %} aria-current="page"{% endif %}>Pendientes</a>
+  <a href="{{ url_for('caja.cuentas', estado='PAGADA') }}" class="tab{{ ' active' if estado == 'PAGADA' }}"{% if estado == 'PAGADA' %} aria-current="page"{% endif %}>Pagadas</a>
+</nav>
+<p class="help-text">{{ filas|length }} cuenta{{ 's' if filas|length != 1 }} {{ 'con estado ' + estado|label('estado_cuenta') if estado else 'en total' }}.</p>
 {% if filas %}
 <div class="table-scroll">
-<table>
-  <thead><tr><th>N.º</th><th>Alojamiento</th><th>Estado</th><th>Subtotal</th><th>Impuestos</th><th>Total</th><th>Pagado</th><th>Saldo</th><th></th></tr></thead>
+<table class="table">
+  <thead><tr><th>Cuenta</th><th>Estadía</th><th>Estado</th><th class="money">Subtotal</th><th class="money">Impuestos</th><th class="money">Total</th><th class="money">Pagado</th><th class="money">Saldo</th><th class="actions">Acciones</th></tr></thead>
   <tbody>
   {% for c in filas %}
   <tr>
     <td>#{{ c.id_cuenta }}</td>
-    <td>#{{ c.id_alojamiento }}</td>
+    <td>Estadía n.º {{ c.id_alojamiento }}</td>
     <td><span class="badge {{ c.estado_cuenta|badge_class('cuenta') }}">{{ c.estado_cuenta|label('estado_cuenta') }}</span></td>
     <td class="money">S/ {{ c.subtotal }}</td>
     <td class="money">S/ {{ c.impuestos }}</td>
     <td class="money">S/ {{ c.total }}</td>
     <td class="money">S/ {{ c.ya_pagado }}</td>
     <td class="money">S/ {{ c.saldo_pendiente }}</td>
-    <td class="actions"><a href="{{ url_for('caja.ver_cuenta', id_cuenta=c.id_cuenta) }}">Ver</a></td>
+    <td class="actions"><a class="btn btn-secondary btn-sm" href="{{ url_for('caja.ver_cuenta', id_cuenta=c.id_cuenta) }}">{{ icon('receipt') }} Ver cuenta</a></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p class="empty-state">
-  {% if estado %}No hay cuentas con estado {{ estado|label('estado_cuenta') }}.{% else %}Todavía no hay cuentas por cobrar generadas.{% endif %}
-</p>
+{{ empty_state('No hay cuentas para mostrar', 'Prueba otra pestaña o genera una cuenta de una estadía pendiente de facturar.', icono='wallet', accion='Generar cuenta', url=url_for('caja.generar_cuenta_form')) }}
 {% endif %}
 {% endblock %}
