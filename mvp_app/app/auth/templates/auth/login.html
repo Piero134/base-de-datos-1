@@ -1,21 +1,39 @@
 {% extends "base.html" %}
-{% block title %}Login · Hotel MVP{% endblock %}
+{% from "partials/icon.html" import icon %}
+{% block title %}Iniciar sesión{% endblock %}
 {% block content %}
-<div class="auth-shell">
-  <div class="auth-brand">Hotel San Marcos</div>
-  <div class="page-header">
-    <h1>Ingresar</h1>
-    <p class="subtitle">Ingresa tu usuario y contraseña.</p>
-  </div>
-  <form class="card" method="post">
-    {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
-    <label for="username">Usuario</label>
-    <input type="text" name="username" id="username" required autofocus autocomplete="username">
-
-    <label for="password">Contraseña</label>
-    <input type="password" name="password" id="password" required autocomplete="current-password">
-
-    <button type="submit">Ingresar</button>
-  </form>
+<div class="login-layout">
+  <section class="login-brand" aria-label="SITEMINDER, gestión de toda la cadena">
+    <img class="login-brand-logo" src="{{ url_for('static', filename='img/logo.svg') }}" alt="SITEMINDER" width="260" height="64">
+    <div class="login-brand-copy">
+      <p class="login-eyebrow">Sistema de Gestión de Reservas y Estadías</p>
+      <h1>Una cadena.<br>Todo conectado.</h1>
+      <p>Reservas, estadías y cobros de toda la cadena en un solo lugar.</p>
+    </div>
+    <ul class="login-actors" aria-label="Actores del sistema">
+      <li class="login-actor">{{ icon('calendar') }}<span><strong>Recepcionista</strong><small>Reservas, huéspedes y estadías</small></span></li>
+      <li class="login-actor">{{ icon('wallet') }}<span><strong>Cajero</strong><small>Pagos y cuentas por cobrar</small></span></li>
+      <li class="login-actor">{{ icon('chart-bar') }}<span><strong>Gerente</strong><small>Ocupación, ingresos y resultados</small></span></li>
+      <li class="login-actor">{{ icon('shield') }}<span><strong>Administrador</strong><small>Sedes, catálogos y accesos</small></span></li>
+    </ul>
+    <p class="login-flow">Reserva <span aria-hidden="true">→</span> Pago <span aria-hidden="true">→</span> Check-in <span aria-hidden="true">→</span> Check-out <span aria-hidden="true">→</span> Cobro</p>
+  </section>
+  <section class="login-access" aria-labelledby="login-title">
+    <div class="login-card card">
+      <span class="chip">{{ icon('key') }} CU-01 · Iniciar sesión</span>
+      <h2 id="login-title">Te damos la bienvenida</h2>
+      <p class="subtitle">Ingresa tus credenciales para acceder a tu espacio de trabajo.</p>
+      <form method="post">
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        <label for="username">Usuario</label>
+        <input type="text" name="username" id="username" required autofocus autocomplete="username" placeholder="Tu nombre de usuario">
+        <label for="password">Contraseña</label>
+        <input type="password" name="password" id="password" required autocomplete="current-password" placeholder="Tu contraseña">
+        <button class="btn btn-primary" type="submit">Ingresar {{ icon('arrow-right') }}</button>
+      </form>
+      <p class="help-text">Tu rol y sede se asignan automáticamente al iniciar sesión.</p>
+    </div>
+    <p class="login-footer">Diseño de Software · Grupo 05</p>
+  </section>
 </div>
 {% endblock %}
