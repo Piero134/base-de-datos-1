@@ -1,97 +1,94 @@
 {% extends "base.html" %}
-{% import "partials/breadcrumb.html" as crumbs %}
-{% block title %}Check-in reserva #{{ reserva.id_reserva }}{% endblock %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/stepper.html' import stepper %}
+{% from 'partials/empty_state.html' import empty_state %}
+{% from 'partials/icon.html' import icon %}
+{% block title %}Check-in · Reserva #{{ reserva.id_reserva }}{% endblock %}
 {% block content %}
-<div class="page-header">
-  {{ crumbs.breadcrumb([
-    {"label": "Reservas", "url": url_for('reservas.listado')},
-    {"label": "Reserva #" ~ reserva.id_reserva, "url": url_for('reservas.detalle', id_reserva=reserva.id_reserva)},
-    {"label": "Check-in", "url": None},
-  ]) }}
-  <h1>Check-in · Reserva #{{ reserva.id_reserva }}</h1>
-  <p class="subtitle">{{ reserva.nombre_reservante }} · {{ reserva.hotel }}. El titular hace check-in primero y elige el número de habitación; sus compañeros se suman después. <a href="{{ url_for('reservas.preasignar', id_reserva=reserva.id_reserva) }}">Editar asignación de huéspedes →</a></p>
-</div>
+{% call page_header('Check-in · Reserva #' ~ reserva.id_reserva, reserva.nombre_reservante ~ ' · ' ~ reserva.hotel, cu='CU-05', crumbs=[
+  {'label': 'Reservas', 'url': url_for('reservas.listado')},
+  {'label': 'Reserva #' ~ reserva.id_reserva, 'url': url_for('reservas.detalle', id_reserva=reserva.id_reserva)},
+  {'label': 'Check-in'}
+]) %}
+  <a class="btn btn-secondary" href="{{ url_for('reservas.preasignar', id_reserva=reserva.id_reserva) }}">{{ icon('users') }}Editar huéspedes</a>
+{% endcall %}
+{{ stepper('checkin', pasos_reserva(reserva)) }}
+<p class="help-text">El titular registra primero su llegada y elige la habitación. Después puedes registrar a sus acompañantes.</p>
 
 {% if es_terminal %}
-<p class="empty-state">Esta reserva está en estado {{ reserva.estado|label('estado_reserva') }}; ya no se puede continuar el check-in.</p>
+{{ empty_state('Check-in no disponible', 'La reserva está ' ~ (reserva.estado|label('estado_reserva')) ~ ' y no permite registrar más llegadas.', 'info') }}
 {% elif completo %}
-<p class="alert alert-success">✓ Check-in completo: ya se hizo check-in de todos los huéspedes identificados de esta reserva.</p>
+<p class="alert alert-success">{{ icon('check') }} Todos los huéspedes identificados tienen su check-in registrado.</p>
 {% endif %}
 
 {% for l in lineas %}
-<div class="card card--wide">
-  <h2>{{ l.tipo_habitacion }} · {{ l.cantidad_habitaciones }} habitación(es) x {{ l.capacidad_base }} cupo(s)</h2>
-
+<h2>{{ l.tipo_habitacion }} <span class="badge badge-neutral">{{ l.cantidad_habitaciones }} habitación{{ 'es' if l.cantidad_habitaciones != 1 }}</span></h2>
+<div class="dashboard-columns">
   {% for hab in l.habitaciones %}
   {% set primer_ocupado = hab.slots | selectattr('estadia') | first %}
   {% set habitaciones_disponibles = habitaciones_por_tipo.get(l.id_detalle_reserva) %}
-  <div id="hab_{{ l.id_detalle_reserva }}_{{ hab.n }}">
-  <div class="table-scroll">
-  <table>
-    <thead>
-      <tr><th colspan="3">{{ l.tipo_habitacion }} {{ hab.n }}{% if primer_ocupado %} · N° {{ primer_ocupado.estadia.numero_habitacion }}{% endif %}</th></tr>
-    </thead>
-    <tbody>
+  <section class="card" id="hab_{{ l.id_detalle_reserva }}_{{ hab.n }}" aria-labelledby="titulo_hab_{{ l.id_detalle_reserva }}_{{ hab.n }}">
+    <div class="card-header">
+      <div>
+        <h3 id="titulo_hab_{{ l.id_detalle_reserva }}_{{ hab.n }}">{{ icon('bed') }} {% if primer_ocupado %}Habitación {{ primer_ocupado.estadia.numero_habitacion }}{% else %}Habitación por asignar · {{ hab.n }}{% endif %}</h3>
+        <p>{{ l.tipo_habitacion }} · {{ l.capacidad_base }} persona{{ 's' if l.capacidad_base != 1 }}</p>
+      </div>
+      <span class="badge {{ 'badge-info' if hab.id_alojamiento else 'badge-warning' }}">{{ 'Check-in iniciado' if hab.id_alojamiento else 'Llegada pendiente' }}</span>
+    </div>
     {% for slot in hab.slots %}
-    <tr>
-      <td>{{ slot.nombre or 'Sin identificar' }}</td>
-      <td>{{ 'Titular' if slot.es_titular else '' }}</td>
-      <td class="actions">
-        {% if not slot.id_huesped %}
-          {# cupo sin identificar: nada que hacer aquí #}
-        {% elif slot.estadia %}
-          <span class="badge badge-good">✓ Registrado</span>
-          <a href="{{ url_for('estadia.ver', id_alojamiento=slot.estadia.id_alojamiento) }}">ver →</a>
-        {% elif es_terminal %}
-          <span class="optional">No disponible: reserva {{ reserva.estado|label('estado_reserva') }}</span>
-        {% elif hab.id_alojamiento %}
-          {# habitación ya abierta: sumar a este huésped no necesita elegir nada más #}
-          <form method="post" action="{{ url_for('estadia.checkin_post') }}" class="inline-form">
-            <input type="hidden" name="id_reserva" value="{{ reserva.id_reserva }}">
-            <input type="hidden" name="id_detalle_reserva" value="{{ l.id_detalle_reserva }}">
-            <input type="hidden" name="n_habitacion" value="{{ hab.n }}">
-            <input type="hidden" name="id_detalle_huesped" value="{{ slot.id_detalle_huesped }}">
-            {# invoca sp_agregar_huesped_alojamiento #}
-            <button type="submit">Check-in</button>
-          </form>
-        {% elif slot.es_titular and habitaciones_disponibles %}
-          {# primer check-in de la habitación: el titular elige el número físico #}
-          <form method="post" action="{{ url_for('estadia.checkin_post') }}" class="inline-form">
-            <input type="hidden" name="id_reserva" value="{{ reserva.id_reserva }}">
-            <input type="hidden" name="id_detalle_reserva" value="{{ l.id_detalle_reserva }}">
-            <input type="hidden" name="n_habitacion" value="{{ hab.n }}">
-            <input type="hidden" name="id_detalle_huesped" value="{{ slot.id_detalle_huesped }}">
-            <select name="id_habitacion" required data-searchable="Buscar habitación…">
-              {% for h in habitaciones_disponibles %}
-                <option value="{{ h.id_habitacion }}">N° {{ h.numero }} (piso {{ h.piso }})</option>
-              {% endfor %}
-            </select>
-            {# invoca sp_realizar_checkin + sp_agregar_huesped_alojamiento #}
-            <button type="submit">Check-in</button>
-          </form>
-        {% elif not slot.es_titular %}
-          <span class="optional">Se habilita cuando el titular haga check-in</span>
-        {% endif %}
-      </td>
-    </tr>
+    <div class="card-body">
+      <p><strong>{{ slot.nombre or 'Huésped sin identificar' }}</strong>{% if slot.es_titular %} <span class="badge badge-neutral">Titular</span>{% endif %}</p>
+      {% if not slot.id_huesped %}
+        <p class="help-text">Completa los datos del huésped antes de registrar su llegada.</p>
+      {% elif slot.estadia %}
+        <div class="form-actions">
+          <span class="badge badge-good">{{ icon('check') }}Registrado</span>
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('estadia.ver', id_alojamiento=slot.estadia.id_alojamiento) }}">Ver estadía {{ icon('arrow-right') }}</a>
+        </div>
+      {% elif es_terminal %}
+        <p class="help-text">No disponible: reserva {{ reserva.estado|label('estado_reserva') }}.</p>
+      {% elif hab.id_alojamiento %}
+        <form method="post" action="{{ url_for('estadia.checkin_post') }}" class="inline-form">
+          <input type="hidden" name="id_reserva" value="{{ reserva.id_reserva }}">
+          <input type="hidden" name="id_detalle_reserva" value="{{ l.id_detalle_reserva }}">
+          <input type="hidden" name="n_habitacion" value="{{ hab.n }}">
+          <input type="hidden" name="id_detalle_huesped" value="{{ slot.id_detalle_huesped }}">
+          <button type="submit" class="btn btn-primary">{{ icon('check') }}Registrar check-in</button>
+        </form>
+      {% elif slot.es_titular and habitaciones_disponibles %}
+        <form method="post" action="{{ url_for('estadia.checkin_post') }}">
+          <input type="hidden" name="id_reserva" value="{{ reserva.id_reserva }}">
+          <input type="hidden" name="id_detalle_reserva" value="{{ l.id_detalle_reserva }}">
+          <input type="hidden" name="n_habitacion" value="{{ hab.n }}">
+          <input type="hidden" name="id_detalle_huesped" value="{{ slot.id_detalle_huesped }}">
+          <label for="habitacion_{{ slot.id_detalle_huesped }}">Habitación disponible</label>
+          <select name="id_habitacion" id="habitacion_{{ slot.id_detalle_huesped }}" required data-searchable="Buscar habitación…">
+            {% for h in habitaciones_disponibles %}
+            <option value="{{ h.id_habitacion }}">N.º {{ h.numero }} · Piso {{ h.piso }}</option>
+            {% endfor %}
+          </select>
+          <div class="form-actions"><button type="submit" class="btn btn-primary">{{ icon('check') }}Registrar check-in</button></div>
+        </form>
+      {% elif not slot.es_titular %}
+        <p class="help-text">Se habilita cuando el titular registre su llegada.</p>
+      {% endif %}
+    </div>
+    {% if not loop.last %}<hr>{% endif %}
     {% endfor %}
-    </tbody>
-  </table>
-  </div>
 
-  {% if not hab.id_alojamiento and not hab.tiene_titular %}
-  <p class="empty-state">Falta asignar un titular a esta habitación. <a href="{{ url_for('reservas.preasignar', id_reserva=reserva.id_reserva) }}">Completar asignación →</a></p>
-  {% elif not hab.id_alojamiento and not habitaciones_disponibles %}
-  <p class="empty-state">No hay habitaciones físicas disponibles de este tipo en este momento. Vuelve a intentarlo más tarde o revisa disponibilidad en otro hotel/tipo.</p>
-  {% endif %}
-  </div>
+    {% if not hab.id_alojamiento and not hab.tiene_titular %}
+    {{ empty_state('Falta asignar al titular', 'Elige al titular de esta habitación para continuar.', 'users', 'Completar huéspedes', url_for('reservas.preasignar', id_reserva=reserva.id_reserva)) }}
+    {% elif not hab.id_alojamiento and not habitaciones_disponibles %}
+    {{ empty_state('Sin habitaciones disponibles', 'No hay una habitación de este tipo libre en este momento. Revisa la disponibilidad o vuelve a intentarlo más tarde.', 'bed') }}
+    {% endif %}
+  </section>
   {% endfor %}
 </div>
+{% else %}
+{{ empty_state('Sin habitaciones asignadas', 'Completa la reserva para preparar el check-in.', 'bed') }}
 {% endfor %}
 
 {% if completo %}
-<p class="actions">
-  <a href="{{ url_for('estadia.activos') }}" class="btn-primary-link">Ir a estadías activas →</a>
-</p>
+<div class="form-actions"><a href="{{ url_for('estadia.activos') }}" class="btn btn-primary">Ver estadías activas {{ icon('arrow-right') }}</a></div>
 {% endif %}
 {% endblock %}
