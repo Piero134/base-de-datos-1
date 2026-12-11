@@ -1,27 +1,28 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
 {% block title %}Ocupación mensual{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Ocupación mensual</h1>
-  <p class="subtitle">Check-ins reales por mes, con variación contra el mes anterior. No es una tasa de ocupación continua: es un conteo de check-ins.</p>
-</div>
+{{ page_header('Ocupación mensual', 'Estadías que iniciaron cada mes y su variación frente al mes anterior. Este reporte cuenta llegadas, no días de ocupación.', cu='CU-08') }}
 {% if filas %}
+{% set maximo = filas|map(attribute='estadias_iniciadas')|max %}
+<p class="help-text">Las barras comparan las llegadas con el mes de mayor actividad del período.</p>
 <div class="table-scroll">
-<table>
-  <thead><tr><th>Mes</th><th>Estadías iniciadas</th><th>Mes anterior</th><th>Variación</th></tr></thead>
+<table class="table">
+  <thead><tr><th>Mes</th><th>Estadías iniciadas</th><th class="numeric">Mes anterior</th><th>Variación</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
     <td>{{ f.mes }}</td>
-    <td class="numeric">{{ f.estadias_iniciadas }}</td>
-    <td>{{ f.mes_anterior if f.mes_anterior is not none else '—' }}</td>
+    <td class="metric-cell"><strong>{{ f.estadias_iniciadas }}</strong><div class="progress" aria-hidden="true"><div class="progress-fill" style="width: {{ '%.2f'|format(f.estadias_iniciadas / maximo * 100 if maximo else 0) }}%"></div></div></td>
+    <td class="numeric">{{ f.mes_anterior if f.mes_anterior is not none else '—' }}</td>
     <td>
       {% if f.variacion is none %}
       <span class="badge badge-neutral">Sin dato previo</span>
       {% elif f.variacion > 0 %}
-      <span class="badge badge-good">▲ +{{ f.variacion }}</span>
+      <span class="badge badge-good"><span aria-hidden="true">▲</span><span class="sr-only">Aumento de </span>+{{ f.variacion }}</span>
       {% elif f.variacion < 0 %}
-      <span class="badge badge-danger">▼ {{ f.variacion }}</span>
+      <span class="badge badge-danger"><span aria-hidden="true">▼</span><span class="sr-only">Disminución de </span>{{ f.variacion }}</span>
       {% else %}
       <span class="badge badge-neutral">— 0</span>
       {% endif %}
@@ -32,6 +33,6 @@
 </table>
 </div>
 {% else %}
-<p class="empty-state">Todavía no hay estadías con check-in real para calcular ocupación mensual.</p>
+{{ empty_state('Sin llegadas registradas', 'Las estadías con check-in realizado aparecerán aquí agrupadas por mes.', icono='calendar') }}
 {% endif %}
 {% endblock %}

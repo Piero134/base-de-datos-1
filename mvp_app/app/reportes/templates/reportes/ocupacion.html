@@ -1,42 +1,51 @@
 {% extends "base.html" %}
+{% from 'partials/page_header.html' import page_header %}
+{% from 'partials/empty_state.html' import empty_state %}
 {% block title %}Ocupación{% endblock %}
 {% block content %}
-<div class="page-header">
-  <h1>Ocupación · {{ session.get('nombre_hotel') }}</h1>
-  <p class="subtitle">Estado agregado de habitaciones por tipo.</p>
-</div>
+{{ page_header('Ocupación · ' ~ (session.get('nombre_hotel') or 'Mi sede'), 'Estado actual de las habitaciones por tipo y proporción de habitaciones ocupadas.', cu='CU-08') }}
 {% if filas %}
+{% set total = filas|sum(attribute='total_habitaciones') %}
+{% set ocupadas = filas|sum(attribute='ocupadas') %}
+<div class="kpi-grid">
+  <article class="kpi"><span class="kpi-label">Habitaciones registradas</span><strong class="kpi-value">{{ total }}</strong></article>
+  <article class="kpi"><span class="kpi-label">Ocupadas</span><strong class="kpi-value">{{ ocupadas }}</strong></article>
+  <article class="kpi"><span class="kpi-label">Ocupación actual</span><strong class="kpi-value">{{ '%.1f'|format(ocupadas / total * 100 if total else 0) }}%</strong></article>
+</div>
 <div class="table-scroll">
-<table>
-  <thead><tr><th>Hotel</th><th>Tipo</th><th>Total</th><th>Disponibles</th><th>Reservadas</th><th>Ocupadas</th><th>En limpieza</th></tr></thead>
+<table class="table">
+  <thead><tr><th>Hotel</th><th>Tipo</th><th class="numeric">Total</th><th class="numeric">Disponibles</th><th class="numeric">Reservadas</th><th class="numeric">Ocupadas</th><th class="numeric">En limpieza</th><th>Ocupación actual</th></tr></thead>
   <tbody>
   {% for f in filas %}
   <tr>
     <td>{{ f.hotel }}</td><td>{{ f.tipo }}</td><td class="numeric">{{ f.total_habitaciones }}</td>
     <td class="numeric">{{ f.disponibles }}</td><td class="numeric">{{ f.reservadas }}</td><td class="numeric">{{ f.ocupadas }}</td><td class="numeric">{{ f.en_limpieza }}</td>
+    {% set porcentaje = f.ocupadas / f.total_habitaciones * 100 if f.total_habitaciones else 0 %}
+    <td class="metric-cell"><strong>{{ '%.1f'|format(porcentaje) }}%</strong><div class="progress" role="img" aria-label="{{ '%.1f'|format(porcentaje) }}% de habitaciones ocupadas"><div class="progress-fill" style="width: {{ '%.2f'|format(porcentaje) }}%"></div></div></td>
   </tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p class="empty-state">No hay habitaciones registradas todavía.</p>
+{{ empty_state('Sin habitaciones registradas', 'La ocupación aparecerá cuando la sede tenga habitaciones registradas.', icono='bed') }}
 {% endif %}
 
 <h2>Resumen por estado de habitación</h2>
-{# invoca sp_resumen_ocupacion_hotel #}
 {% if resumen %}
+{% set cantidad_total = resumen|sum(attribute='cantidad') %}
 <div class="table-scroll">
-<table>
-  <thead><tr><th>Estado</th><th>Cantidad</th></tr></thead>
+<table class="table">
+  <thead><tr><th>Estado</th><th class="numeric">Cantidad</th><th>Proporción del total</th></tr></thead>
   <tbody>
   {% for r in resumen %}
-  <tr><td><span class="badge {{ r.estado|badge_class('habitacion') }}">{{ r.estado|label('estado_habitacion') }}</span></td><td class="numeric">{{ r.cantidad }}</td></tr>
+  {% set porcentaje = r.cantidad / cantidad_total * 100 if cantidad_total else 0 %}
+  <tr><td><span class="badge {{ r.estado|badge_class('habitacion') }}">{{ r.estado|label('estado_habitacion') }}</span></td><td class="numeric">{{ r.cantidad }}</td><td class="metric-cell">{{ '%.1f'|format(porcentaje) }}%<div class="progress" role="img" aria-label="{{ '%.1f'|format(porcentaje) }}% del total"><div class="progress-fill" style="width: {{ '%.2f'|format(porcentaje) }}%"></div></div></td></tr>
   {% endfor %}
   </tbody>
 </table>
 </div>
 {% else %}
-<p class="empty-state">Este hotel no tiene habitaciones registradas.</p>
+{{ empty_state('Sin resumen de habitaciones', 'Aún no hay datos por estado para esta sede.', icono='door') }}
 {% endif %}
 {% endblock %}
